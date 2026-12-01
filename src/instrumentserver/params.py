@@ -3105,9 +3105,7 @@ class ParameterManager(Broadcaster, ParameterGroup):
             serialize.validateParamDict(document)
         except Exception as e:
             raise ValueError(f"invalid legacy profile file: {e}") from e
-        if document and not any(
-            key.split(".")[0] == self.name for key in document
-        ):
+        if document and not any(key.split(".")[0] == self.name for key in document):
             raise ValueError(
                 "no parameter of the legacy profile file belongs to this "
                 f"Parameter Manager ('{self.name}')"
