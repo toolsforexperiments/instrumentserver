@@ -61,6 +61,7 @@ and a burst of structural Broadcasts recomputes the tints once.
 
 import importlib
 import os
+from pathlib import Path
 
 import pytest
 from qcodes.instrument import InstrumentBase
@@ -171,8 +172,11 @@ def clean_parameter_manager(pm):
             for name in remaining:
                 try:
                     pm.remove_type(name)
-                except ValueError:
-                    pass  # still nested in another Type; goes on a later pass
+                except Exception:
+                    # still nested in another Type; goes on a later pass
+                    # (the Proxy re-raises the Server's ValueError as a
+                    # plain Exception)
+                    pass
             remaining = list(pm.list_types())
 
     clean()
@@ -4608,5 +4612,81 @@ def test_a_burst_of_deletions_recomputes_the_tints_once(
         qtbot.wait(300)
         assert len(emitted) == 1
         assert not _row_exists(gui, "q30.a")
+    finally:
+        gui.model.stopListener()
+
+
+# ---------------------------------------------------------------------------
+# Profiles: opening the GUI switches nothing; a refused switch changes nothing
+# ---------------------------------------------------------------------------
+
+OTHER_PM_NAME = "other_pm"
+
+
+@pytest.fixture()
+def profile_directory(pm, second_client):
+    """The working directory of the GUI's Parameter Manager, holding a
+    profile file of a second Parameter Manager beside its own.
+
+    The second Parameter Manager stays on the module's Server (the bare
+    Server cannot close instruments), so it is reused across tests; its
+    profile file is removed again afterwards."""
+    directory = Path(str(pm.getWorkingDirectory()))
+    other = second_client.find_or_create_instrument(OTHER_PM_NAME, PM_CLASS)
+    if "x" not in other.list():
+        other.add_parameter("x", initial_value=7, unit="V")
+    other.toFile(str(directory))
+    pm.add_parameter("keep", initial_value=3, unit="A")
+    pm.toFile()
+    pm.refresh_profiles()
+    yield directory
+    other_file = directory / f"parameter_manager-{OTHER_PM_NAME}.json"
+    if other_file.exists():
+        other_file.unlink()
+    pm.refresh_profiles()
+
+
+def test_opening_the_gui_keeps_the_parameter_manager_and_its_profile(
+    qtbot, pm, server_port, profile_directory
+):
+    """With another Parameter Manager's profile in the same working
+    directory, opening the GUI loads no profile: the parameters and the
+    profile files stay as they were, and the combo shows this Parameter
+    Manager's own profile whatever order the files are listed in."""
+    own_file = profile_directory / f"parameter_manager-{PM_NAME}.json"
+    before_text = own_file.read_text()
+
+    gui = _make_gui(qtbot, pm, server_port)
+    try:
+        assert pm.list() == ["keep"]
+        assert gui.profileManager.currentText() == PM_NAME
+        items = [
+            gui.profileManager.itemText(i) for i in range(gui.profileManager.count())
+        ]
+        assert OTHER_PM_NAME in items
+        assert own_file.read_text() == before_text
+    finally:
+        gui.model.stopListener()
+
+
+def test_picking_another_parameter_managers_profile_is_refused(
+    qtbot, pm, server_port, profile_directory
+):
+    """Picking another Parameter Manager's profile in the combo shows a
+    warning and changes nothing: the parameters stay, the own profile file
+    keeps its contents, and the combo returns to the own profile."""
+    own_file = profile_directory / f"parameter_manager-{PM_NAME}.json"
+    before_text = own_file.read_text()
+
+    gui = _make_gui(qtbot, pm, server_port)
+    try:
+        gui.profileManager.setCurrentText(OTHER_PM_NAME)
+
+        assert gui.profileErrorDialog is not None
+        assert gui.profileErrorDialog.isVisible()
+        gui.profileErrorDialog.close()
+        assert pm.list() == ["keep"]
+        assert own_file.read_text() == before_text
+        assert gui.profileManager.currentText() == PM_NAME
     finally:
         gui.model.stopListener()

@@ -491,23 +491,34 @@ class ProfilesManager(QtWidgets.QComboBox):
         self.params = self.parent().instrument  # type: ignore[union-attr]
         self.refreshing = False
 
-        loadingProfile = None
-        for profile in self.params.list_profiles():
-            self.addItem(self.params.cleanProfileName(profile))
-            if loadingProfile is None:
-                loadingProfile = profile
+        # Show the profile the Parameter Manager is on; building the combo
+        # loads nothing (the signal is connected after the fill).
+        self._fill(self.params.get_selected_profile())
 
         self.currentIndexChanged.connect(self.onCurrentIndexChanged)
 
-    def refresh(self) -> None:
-        self.refreshing = True
-        currentlySelected = self.currentText()
+    def _fill(self, selected: str) -> None:
+        """List the profiles and select ``selected``, or nothing (index
+        -1) when it has no file yet. Without the explicit selection a
+        QComboBox selects its first item, which may be a profile of
+        another Parameter Manager in the same working directory."""
         self.clear()
+        match = -1
         for profile in self.params.list_profiles():
-            self.addItem(self.params.cleanProfileName(profile))
-            if self.params.cleanProfileName(profile) == currentlySelected:
-                self.setCurrentIndex(self.count() - 1)
-        self.refreshing = False
+            name = self.params.cleanProfileName(profile)
+            self.addItem(name)
+            if name == selected:
+                match = self.count() - 1
+        self.setCurrentIndex(match)
+
+    def refresh(self) -> None:
+        """Re-list the profiles and select the one the Parameter Manager
+        is on, without emitting :attr:`indexChanged`."""
+        self.refreshing = True
+        try:
+            self._fill(self.params.get_selected_profile())
+        finally:
+            self.refreshing = False
 
     @QtCore.Slot(int)
     def onCurrentIndexChanged(self, index: int) -> None:
@@ -1439,12 +1450,19 @@ class ParameterManagerGui(InstrumentParameters):
         # 5.6), kept on the GUI so tests can drive it; ``None`` while no
         # removal that needs one is in flight.
         self.removalDialog: Optional[QtWidgets.QMessageBox] = None
+        # The warning shown when a profile switch is refused, kept on the
+        # GUI so tests can find and close it; ``None`` until one is shown.
+        self.profileErrorDialog: Optional[QtWidgets.QMessageBox] = None
         # The Types tab and tints, and the Lock column, arm strip and Locks
         # panel, each run through a controller that wires its own widgets
         self.typesController = TypesController(self)
         self.locksController = LocksController(self)
         self.connectSignals()
-        self.loadProfile()
+        # Opening the GUI shows the Parameter Manager as it is: no profile
+        # is switched, loaded or saved (switching here used to load
+        # whichever profile the combo listed first, possibly another
+        # Parameter Manager's, and empty this one).
+        self.refreshAll()
 
     def changeEvent(self, event: Optional[QtCore.QEvent]) -> None:
         """Re-tint the tree and the Types pane when the application
@@ -1600,7 +1618,19 @@ class ParameterManagerGui(InstrumentParameters):
     @QtCore.Slot()
     def loadProfile(self) -> None:
         profileName = self.profileManager.currentText()
-        self.instrument.switch_to_profile(profileName)
+        if not profileName:
+            return
+        try:
+            self.instrument.switch_to_profile(profileName)
+        except Exception as e:
+            # switch_to_profile refuses before it saves or clears anything,
+            # so the Parameter Manager is unchanged: put the combo back on
+            # its profile and say why
+            logger.warning(f"Could not switch to profile '{profileName}': {e}")
+            self.instrument.refresh_profiles()
+            self.profileManager.refresh()
+            self._showProfileError(profileName, e)
+            return
         super().refreshAll()
         self.instrument.refresh_profiles()
         # a profile load emits no parameter-creation/parameter-deletion
@@ -1609,6 +1639,21 @@ class ParameterManagerGui(InstrumentParameters):
         self.state.refresh(self.instrument)
         self.typesController.apply_tints()
         self.locksController.apply_locks()
+
+    def _showProfileError(self, profileName: str, error: Exception) -> None:
+        """Show a non-blocking warning that the switch to ``profileName``
+        was refused."""
+        box = QtWidgets.QMessageBox(self)
+        box.setObjectName("profileErrorDialog")
+        box.setIcon(QtWidgets.QMessageBox.Icon.Warning)
+        box.setWindowTitle("Profile not loaded")
+        box.setText(
+            f"Could not switch to profile '{profileName}'. "
+            "The Parameter Manager was not changed."
+        )
+        box.setDetailedText(str(error))
+        self.profileErrorDialog = box
+        box.open()
 
     def _toggle_tabs(self) -> None:
         """The show_types shortcut (plan task 5.6): switch between the
