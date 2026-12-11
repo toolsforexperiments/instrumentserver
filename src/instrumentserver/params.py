@@ -156,12 +156,16 @@ class ManagedParameter(Parameter):
         not read a second time. With a falsy ``update`` the Target is read
         directly — not its cache — so that each hop of a chain reads
         according to its own state (D7).
+
+        qcodes 0.59 and later pass ``update`` as a string (``"All"``,
+        ``"Only_invalid"``, ``"Never"``) instead of ``True``/``None``/
+        ``False``, so ``"All"`` counts as ``True`` here.
         """
         snap = super().snapshot_base(
             update=update, params_to_skip_update=params_to_skip_update
         )
         if self.lock is not None:
-            if self.locked and update is not True:
+            if self.locked and update not in (True, "All"):
                 snap["value"] = self._locked_target().get()
             snap["lock"] = {"target": self.lock.target, "locked": self.lock.locked}
         return snap
@@ -1654,6 +1658,9 @@ class ParameterManager(Broadcaster, ParameterGroup):
                     propagated.add(full)
                     if self.has_param(full):
                         cast(Parameter, self.parameter(full)).unit = unit
+        global_path = f"_globals.{type_name}.{path}"
+        if self.has_param(global_path):
+            cast(Parameter, self.parameter(global_path)).unit = unit
         for name in affected:
             self._broadcast_type_update(name)
 
@@ -2042,6 +2049,21 @@ class ParameterManager(Broadcaster, ParameterGroup):
         self._broadcast_parameter_creation(global_path, entry.default, entry.unit)
         return global_path
 
+    def ensure_global_targets(self) -> List[str]:
+        """Create the Globals parameter ``_globals.<type>.<path>`` of every
+        Type entry that has none yet, with the entry's default value and
+        unit, and return the created paths; the GUI calls it so every
+        entry has a global value to edit. Raises like
+        :meth:`_ensure_global_target`."""
+        created: List[str] = []
+        for type_name, definition in self._types.items():
+            for path in definition.parameters:
+                global_path = f"_globals.{type_name}.{path}"
+                if not self.has_param(global_path):
+                    self._ensure_global_target(type_name, path)
+                    created.append(global_path)
+        return created
+
     # ------------------------------------------------------------------
     # Type Locks (plan decision D17, task 3.2)
     #
@@ -2403,12 +2425,23 @@ class ParameterManager(Broadcaster, ParameterGroup):
 
     @classmethod
     def does_profile_exist(cls, profiles: List[str], target: str) -> bool:
-        found = False
-        for profile in profiles:
-            if target in profile:
-                found = True
-                break
-        return found
+        """``True`` when ``target`` names one of ``profiles`` exactly.
+
+        ``target`` is a short profile name (``cooldown``) or a full file
+        name (``parameter_manager-cooldown.json``). The match is exact, so
+        ``pm`` does not match ``parameter_manager-tracking_pm.json``.
+        """
+        return cls.fullProfileName(target) in profiles
+
+    def get_selected_profile(self) -> str:
+        """The short name of the profile this Parameter Manager is on
+        (``cooldown`` for ``parameter_manager-cooldown.json``).
+
+        A method rather than the ``selectedProfile`` attribute, so a GUI
+        holding a Proxy Instrument can read it: a Proxy forwards methods
+        and parameters, not plain attributes.
+        """
+        return self.cleanProfileName(self.selectedProfile)
 
     def refresh_profiles(self) -> List[str]:
         """
@@ -3033,22 +3066,89 @@ class ParameterManager(Broadcaster, ParameterGroup):
         """
         return self.profiles
 
+    def _check_profile_document(self, document: Any) -> None:
+        """Raise ``ValueError`` when ``document`` cannot be loaded into this
+        Parameter Manager; change nothing either way.
+
+        A version-2 document runs the full validation of
+        :meth:`fromParamDict` (schema, then
+        :meth:`_collect_v2_document_problems`, which refuses keys of
+        another Parameter Manager). A legacy flat map is schema-checked,
+        and refused when it is not empty and none of its keys belongs to
+        this Parameter Manager: the legacy reader would skip every key
+        and leave this Parameter Manager empty.
+        """
+        if not isinstance(document, dict):
+            raise ValueError("a profile file must hold a JSON object")
+
+        if "version" in document:
+            version = document["version"]
+            if version != 2:
+                raise ValueError(
+                    f"unsupported Parameter Manager profile version: {version!r}"
+                )
+            try:
+                serialize.validateParameterManagerV2(document)
+            except Exception as e:
+                raise ValueError(
+                    f"invalid version-2 Parameter Manager profile document: {e}"
+                ) from e
+            problems = self._collect_v2_document_problems(document)
+            if problems:
+                raise ValueError(
+                    "invalid version-2 Parameter Manager profile document: "
+                    + "; ".join(problems)
+                )
+            return
+
+        try:
+            serialize.validateParamDict(document)
+        except Exception as e:
+            raise ValueError(f"invalid legacy profile file: {e}") from e
+        if document and not any(key.split(".")[0] == self.name for key in document):
+            raise ValueError(
+                "no parameter of the legacy profile file belongs to this "
+                f"Parameter Manager ('{self.name}')"
+            )
+
     def switch_to_profile(self, profile: str) -> None:
         """
-        Switches to the passed profile (D20): the current profile is
-        saved first (the version-2 profile document :meth:`toFile`
-        writes), then every parameter, Type and Lock is cleared
-        (:meth:`_clear_all`), then the new profile is loaded
+        Switches to the passed profile (D20): the new profile's file is
+        read and checked first (:meth:`_check_profile_document`), then the
+        current profile is saved (the version-2 profile document
+        :meth:`toFile` writes), then every parameter, Type and Lock is
+        cleared (:meth:`_clear_all`), then the new profile is loaded
         (:meth:`fromFile`, a legacy flat map or a version-2 document).
+
         Raises ``ValueError`` — saving, clearing and loading nothing —
-        when the profile does not exist.
+        when the profile does not exist, cannot be read, or cannot be
+        loaded into this Parameter Manager (for example a profile of
+        another Parameter Manager in the same working directory). Should
+        the load still fail after the check, the state from before the
+        switch is restored and the error re-raised.
         """
         if not self.does_profile_exist(self.profiles, profile):
             raise ValueError(f"Profile {profile} does not exist")
 
+        path = self.workingDirectory.joinpath(self.fullProfileName(profile))
+        try:
+            with open(path, "r") as f:
+                document = json.load(f)
+        except (OSError, ValueError) as e:
+            raise ValueError(f"Profile {profile} cannot be read: {e}") from e
+        self._check_profile_document(document)
+
         self.toFile(str(self.workingDirectory), self.selectedProfile)
+        previousProfile = self.selectedProfile
+        snapshot = self.toParamDict()
         self._clear_all()
-        self.fromFile(
-            str(self.workingDirectory.joinpath(self.fullProfileName(profile)))
-        )
+        try:
+            self.fromFile(str(path))
+        except Exception:
+            # the check above should make this unreachable; never leave
+            # the Parameter Manager empty behind a failed load
+            self._clear_all()
+            self.fromParamDict(snapshot)
+            self.selectedProfile = previousProfile
+            raise
         self.selectedProfile = self.fullProfileName(profile)

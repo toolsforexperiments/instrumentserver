@@ -1403,3 +1403,96 @@ def test_refresh_and_list_profiles_are_the_same_around_a_switch(tmp_path, monkey
     assert after2 == sorted(before2 + ["parameter_manager-params2.json"])
     assert sorted(pm2.list_profiles()) == after2
     assert pm2.get("spare2") == 2
+
+
+# ---------------------------------------------------------------------------
+# Profiles of another Parameter Manager in the same working directory
+# ---------------------------------------------------------------------------
+
+
+def _file_texts(directory):
+    return {path.name: path.read_text() for path in sorted(directory.iterdir())}
+
+
+@pytest.mark.parametrize("legacy", [False, True], ids=["v2", "legacy_flat"])
+def test_switch_to_another_parameter_managers_profile_is_refused(
+    tmp_path, monkeypatch, legacy
+):
+    """Two Parameter Managers share a working directory. Switching one to
+    the other's profile raises ``ValueError`` before anything is saved or
+    cleared: its parameters, Types and Locks, its selected profile and
+    both files on disk stay exactly as they were."""
+    monkeypatch.chdir(tmp_path)
+    other = ParameterManager(name="other_pm")
+    other.add_parameter("x", initial_value=1, unit="V")
+    other.toFile()
+    if legacy:
+        (tmp_path / "parameter_manager-other_pm.json").write_text(
+            json.dumps({"other_pm.x": {"value": 1, "unit": "V"}})
+        )
+
+    pm = make_profile_switch_manager(tmp_path, monkeypatch)
+    pm.toFile()
+    pm.refresh_profiles()
+    before_files = _file_texts(tmp_path)
+    before_state = (pm.list(), pm.list_locks(), pm.list_types())
+    before_profile = pm.selectedProfile
+
+    with pytest.raises(ValueError, match="other_pm|belong"):
+        pm.switch_to_profile("other_pm")
+
+    assert (pm.list(), pm.list_locks(), pm.list_types()) == before_state
+    assert pm.selectedProfile == before_profile
+    assert _file_texts(tmp_path) == before_files
+
+
+def test_switch_to_an_unreadable_profile_is_refused(tmp_path, monkeypatch):
+    """A profile file that is not valid JSON is refused before anything is
+    saved or cleared."""
+    pm = make_profile_switch_manager(tmp_path, monkeypatch)
+    (tmp_path / "parameter_manager-broken.json").write_text("{not json")
+    pm.refresh_profiles()
+    before_state = (pm.list(), pm.list_locks(), pm.list_types())
+
+    with pytest.raises(ValueError, match="cannot be read"):
+        pm.switch_to_profile("broken")
+
+    assert (pm.list(), pm.list_locks(), pm.list_types()) == before_state
+
+
+def test_an_empty_legacy_profile_still_loads(tmp_path, monkeypatch):
+    """An empty legacy flat map belongs to no one in particular and keeps
+    loading: the switch empties the Parameter Manager, as before."""
+    pm = make_profile_switch_manager(tmp_path, monkeypatch)
+    (tmp_path / "parameter_manager-blank.json").write_text("{}")
+    pm.refresh_profiles()
+
+    pm.switch_to_profile("blank")
+
+    assert pm.list() == []
+    assert pm.selectedProfile == "parameter_manager-blank.json"
+
+
+def test_does_profile_exist_matches_whole_names_only():
+    """A profile exists only when its full file name is listed; a name
+    that is merely contained in another profile's file name does not
+    count."""
+    profiles = [
+        "parameter_manager-parameter_manager.json",
+        "parameter_manager-tracking_pm.json",
+    ]
+    assert ParameterManager.does_profile_exist(profiles, "tracking_pm")
+    assert ParameterManager.does_profile_exist(
+        profiles, "parameter_manager-tracking_pm.json"
+    )
+    for name in ["pm", "tracking", "json", "parameter", ""]:
+        assert not ParameterManager.does_profile_exist(profiles, name)
+
+
+def test_get_selected_profile_returns_the_short_name(tmp_path, monkeypatch):
+    """``get_selected_profile`` gives the short name of the current
+    profile and follows a switch."""
+    pm = make_profile_switch_manager(tmp_path, monkeypatch)
+    assert pm.get_selected_profile() == "typed"
+    pm.switch_to_profile("empty")
+    assert pm.get_selected_profile() == "empty"
