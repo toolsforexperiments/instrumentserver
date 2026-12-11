@@ -442,7 +442,6 @@
     <span class="n">Dict</span><span class="p">,</span>
     <span class="n">List</span><span class="p">,</span>
     <span class="n">Optional</span><span class="p">,</span>
-    <span class="n">Tuple</span><span class="p">,</span>
     <span class="n">Union</span><span class="p">,</span>
     <span class="n">cast</span><span class="p">,</span>
 <span class="p">)</span>
@@ -736,6 +735,12 @@
         <span class="c1"># or reloads never reach updateParameter&#39;s check</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_rows_added</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">newItem</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_new_item</span><span class="p">)</span>
+        <span class="c1"># a burst of Broadcasts (an Instance created or removed) emits</span>
+        <span class="c1"># structureChanged once, after the burst</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_structureTimer</span> <span class="o">=</span> <span class="n">QtCore</span><span class="o">.</span><span class="n">QTimer</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_structureTimer</span><span class="o">.</span><span class="n">setSingleShot</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_structureTimer</span><span class="o">.</span><span class="n">setInterval</span><span class="p">(</span><span class="mi">50</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_structureTimer</span><span class="o">.</span><span class="n">timeout</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">structureChanged</span><span class="o">.</span><span class="n">emit</span><span class="p">)</span>
 
     <span class="nd">@QtCore</span><span class="o">.</span><span class="n">Slot</span><span class="p">(</span><span class="nb">object</span><span class="p">)</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_on_new_item</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">item</span><span class="p">:</span> <span class="n">QtGui</span><span class="o">.</span><span class="n">QStandardItem</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -786,7 +791,7 @@
         <span class="c1"># must be recomputed then (plan task 5.6), or the new row would</span>
         <span class="c1"># stay untinted until the next recompute</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rows_added</span> <span class="ow">or</span> <span class="n">bp</span><span class="o">.</span><span class="n">action</span> <span class="o">==</span> <span class="n">PARAMETER_DELETION</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">structureChanged</span><span class="o">.</span><span class="n">emit</span><span class="p">()</span></div>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_structureTimer</span><span class="o">.</span><span class="n">start</span><span class="p">()</span></div>
 </div>
 
 
@@ -974,25 +979,36 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">params</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">parent</span><span class="p">()</span><span class="o">.</span><span class="n">instrument</span>  <span class="c1"># type: ignore[union-attr]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">refreshing</span> <span class="o">=</span> <span class="kc">False</span>
 
-        <span class="n">loadingProfile</span> <span class="o">=</span> <span class="kc">None</span>
-        <span class="k">for</span> <span class="n">profile</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">params</span><span class="o">.</span><span class="n">list_profiles</span><span class="p">():</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">addItem</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">params</span><span class="o">.</span><span class="n">cleanProfileName</span><span class="p">(</span><span class="n">profile</span><span class="p">))</span>
-            <span class="k">if</span> <span class="n">loadingProfile</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="n">loadingProfile</span> <span class="o">=</span> <span class="n">profile</span>
+        <span class="c1"># Show the profile the Parameter Manager is on; building the combo</span>
+        <span class="c1"># loads nothing (the signal is connected after the fill).</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_fill</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">params</span><span class="o">.</span><span class="n">get_selected_profile</span><span class="p">())</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">currentIndexChanged</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">onCurrentIndexChanged</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_fill</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">selected</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;List the profiles and select ``selected``, or nothing (index</span>
+<span class="sd">        -1) when it has no file yet. Without the explicit selection a</span>
+<span class="sd">        QComboBox selects its first item, which may be a profile of</span>
+<span class="sd">        another Parameter Manager in the same working directory.&quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+        <span class="n">match</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span>
+        <span class="k">for</span> <span class="n">profile</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">params</span><span class="o">.</span><span class="n">list_profiles</span><span class="p">():</span>
+            <span class="n">name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">params</span><span class="o">.</span><span class="n">cleanProfileName</span><span class="p">(</span><span class="n">profile</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">addItem</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">name</span> <span class="o">==</span> <span class="n">selected</span><span class="p">:</span>
+                <span class="n">match</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">count</span><span class="p">()</span> <span class="o">-</span> <span class="mi">1</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">setCurrentIndex</span><span class="p">(</span><span class="n">match</span><span class="p">)</span>
 
 <div class="viewcode-block" id="ProfilesManager.refresh">
 <a class="viewcode-back" href="../../../../api/generated/instrumentserver.gui.parameter_manager.widget.html#instrumentserver.gui.parameter_manager.widget.ProfilesManager.refresh">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">refresh</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Re-list the profiles and select the one the Parameter Manager</span>
+<span class="sd">        is on, without emitting :attr:`indexChanged`.&quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">refreshing</span> <span class="o">=</span> <span class="kc">True</span>
-        <span class="n">currentlySelected</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">currentText</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
-        <span class="k">for</span> <span class="n">profile</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">params</span><span class="o">.</span><span class="n">list_profiles</span><span class="p">():</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">addItem</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">params</span><span class="o">.</span><span class="n">cleanProfileName</span><span class="p">(</span><span class="n">profile</span><span class="p">))</span>
-            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">params</span><span class="o">.</span><span class="n">cleanProfileName</span><span class="p">(</span><span class="n">profile</span><span class="p">)</span> <span class="o">==</span> <span class="n">currentlySelected</span><span class="p">:</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">setCurrentIndex</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">count</span><span class="p">()</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">refreshing</span> <span class="o">=</span> <span class="kc">False</span></div>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_fill</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">params</span><span class="o">.</span><span class="n">get_selected_profile</span><span class="p">())</span>
+        <span class="k">finally</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">refreshing</span> <span class="o">=</span> <span class="kc">False</span></div>
 
 
 <div class="viewcode-block" id="ProfilesManager.onCurrentIndexChanged">
@@ -1014,17 +1030,14 @@
 <span class="sd">    target pick, and the Locks panel. It works on the GUI&#39;s widgets and</span>
 <span class="sd">    state and wires them in :meth:`connectSignals`.</span>
 
-<span class="sd">    ``armed_follower`` is the Follower a pick is armed for, and</span>
-<span class="sd">    ``armed_type_lock`` the (Type, entry) pair a Type Lock re-target from</span>
-<span class="sd">    the Types tab (plan task 5.5) is armed for; both are ``None`` while</span>
-<span class="sd">    nothing is armed.</span>
+<span class="sd">    ``armed_follower`` is the Follower a pick is armed for, ``None``</span>
+<span class="sd">    while nothing is armed.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">gui</span><span class="p">:</span> <span class="s2">&quot;ParameterManagerGui&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">gui</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">gui</span> <span class="o">=</span> <span class="n">gui</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">armed_follower</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">armed_type_lock</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span>
 
 <div class="viewcode-block" id="LocksController.connectSignals">
 <a class="viewcode-back" href="../../../../api/generated/instrumentserver.gui.parameter_manager.widget.html#instrumentserver.gui.parameter_manager.widget.LocksController.connectSignals">[docs]</a>
@@ -1059,8 +1072,6 @@
         <span class="n">treeSelection</span> <span class="o">=</span> <span class="n">gui</span><span class="o">.</span><span class="n">view</span><span class="o">.</span><span class="n">selectionModel</span><span class="p">()</span>
         <span class="k">assert</span> <span class="n">treeSelection</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>  <span class="c1"># set together with the model</span>
         <span class="n">treeSelection</span><span class="o">.</span><span class="n">currentChanged</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_tree_current_changed</span><span class="p">)</span>
-        <span class="c1"># the Types tab&#39;s Type Lock re-target arms the same strip</span>
-        <span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">retargetTypeLockRequested</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">arm_type_lock</span><span class="p">)</span>
         <span class="n">gui</span><span class="o">.</span><span class="n">shortcutManager</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">&quot;toggle_locks&quot;</span><span class="p">,</span> <span class="n">gui</span><span class="o">.</span><span class="n">locksAction</span><span class="o">.</span><span class="n">toggle</span><span class="p">,</span> <span class="n">gui</span><span class="p">)</span>
         <span class="c1"># the Lock shortcuts (plan task 5.6); the tree&#39;s two lock actions</span>
         <span class="c1"># carry their key in their tooltips</span>
@@ -1268,61 +1279,16 @@
         <span class="n">parameters</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">parameter_units</span><span class="p">()</span>
         <span class="n">claims</span> <span class="o">=</span> <span class="n">compute_claims</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">types</span><span class="p">,</span> <span class="n">parameters</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">armed_follower</span> <span class="o">=</span> <span class="n">follower</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">armed_type_lock</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">armStrip</span><span class="o">.</span><span class="n">arm</span><span class="p">(</span><span class="n">follower</span><span class="p">,</span> <span class="n">rank_lock_targets</span><span class="p">(</span><span class="n">follower</span><span class="p">,</span> <span class="n">parameters</span><span class="p">,</span> <span class="n">claims</span><span class="p">))</span></div>
-
-
-<div class="viewcode-block" id="LocksController.arm_type_lock">
-<a class="viewcode-back" href="../../../../api/generated/instrumentserver.gui.parameter_manager.widget.html#instrumentserver.gui.parameter_manager.widget.LocksController.arm_type_lock">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">arm_type_lock</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">type_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Arm the target picker for the Type Lock of the entry ``path``</span>
-<span class="sd">        of the Type ``type_name`` (plan task 5.5): the strip shows on the</span>
-<span class="sd">        Parameters tab with the entry named in its label, and the</span>
-<span class="sd">        candidates are every parameter row of the source model ranked</span>
-<span class="sd">        with the entry path as the relative path (the same leaf on any</span>
-<span class="sd">        Instance first). Arming while already armed re-arms for the new</span>
-<span class="sd">        entry.&quot;&quot;&quot;</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">armed_type_lock</span> <span class="o">=</span> <span class="p">(</span><span class="n">type_name</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">armed_follower</span> <span class="o">=</span> <span class="kc">None</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">tabs</span><span class="o">.</span><span class="n">setCurrentIndex</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
-        <span class="n">parameters</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">parameter_units</span><span class="p">()</span>
-        <span class="n">claims</span> <span class="o">=</span> <span class="n">compute_claims</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">types</span><span class="p">,</span> <span class="n">parameters</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">armStrip</span><span class="o">.</span><span class="n">arm</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">&quot;type </span><span class="si">{</span><span class="n">type_name</span><span class="si">}</span><span class="s2"> </span><span class="se">\u00b7</span><span class="s2"> </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
-            <span class="n">rank_lock_targets</span><span class="p">(</span><span class="s2">&quot;&quot;</span><span class="p">,</span> <span class="n">parameters</span><span class="p">,</span> <span class="n">claims</span><span class="p">,</span> <span class="n">arm_rel</span><span class="o">=</span><span class="n">path</span><span class="p">),</span>
-        <span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="LocksController.pick_lock_target">
 <a class="viewcode-back" href="../../../../api/generated/instrumentserver.gui.parameter_manager.widget.html#instrumentserver.gui.parameter_manager.widget.LocksController.pick_lock_target">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">pick_lock_target</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">target</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Pick ``target`` as the Target of the armed pick — a Follower&#39;s</span>
-<span class="sd">        Lock (plan task 5.3) or, while a Type Lock re-target is armed, the</span>
-<span class="sd">        Type Lock declaration with ``target`` as its Target (plan task</span>
-<span class="sd">        5.5). A refused Lock — a cycle (D7), a self-lock — shows the</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Pick ``target`` as the Target of the armed Follower&#39;s Lock (plan</span>
+<span class="sd">        task 5.3). A refused Lock — a cycle (D7), a self-lock — shows the</span>
 <span class="sd">        Server&#39;s error text on the strip and stays armed so another</span>
-<span class="sd">        target can be picked; a successful Lock disarms the strip, and a</span>
-<span class="sd">        Type Lock declaration names the Instance parameters it skipped</span>
-<span class="sd">        (D17) on the entries pane&#39;s note.&quot;&quot;&quot;</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">armed_type_lock</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">type_name</span><span class="p">,</span> <span class="n">path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">armed_type_lock</span>
-            <span class="k">try</span><span class="p">:</span>
-                <span class="n">skipped</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">instrument</span><span class="o">.</span><span class="n">lock_type_parameter</span><span class="p">(</span>
-                    <span class="n">type_name</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="n">target</span>
-                <span class="p">)</span>
-            <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">armStrip</span><span class="o">.</span><span class="n">show_error</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">))</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="k">if</span> <span class="n">skipped</span><span class="p">:</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">show_entries_note</span><span class="p">(</span>
-                        <span class="sa">f</span><span class="s2">&quot;skipped: </span><span class="si">{</span><span class="s1">&#39;, &#39;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">skipped</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span>
-                    <span class="p">)</span>
-                <span class="k">else</span><span class="p">:</span>
-                    <span class="c1"># a clean declaration leaves no stale error or</span>
-                    <span class="c1"># skipped note behind (plan task 5.6)</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">reset_entries_note</span><span class="p">()</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">cancel_arm</span><span class="p">()</span>
-            <span class="k">return</span>
+<span class="sd">        target can be picked; a successful Lock disarms the strip.&quot;&quot;&quot;</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">armed_follower</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span>
         <span class="k">try</span><span class="p">:</span>
@@ -1336,10 +1302,8 @@
 <div class="viewcode-block" id="LocksController.cancel_arm">
 <a class="viewcode-back" href="../../../../api/generated/instrumentserver.gui.parameter_manager.widget.html#instrumentserver.gui.parameter_manager.widget.LocksController.cancel_arm">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">cancel_arm</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Disarm the target picker without picking anything (either kind</span>
-<span class="sd">        of pick: a Follower&#39;s Lock or a Type Lock&#39;s re-target).&quot;&quot;&quot;</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Disarm the target picker without picking anything.&quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">armed_follower</span> <span class="o">=</span> <span class="kc">None</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">armed_type_lock</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">armStrip</span><span class="o">.</span><span class="n">disarm</span><span class="p">()</span></div>
 
 
@@ -1348,7 +1312,7 @@
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;A row click while the pick is armed chooses that row&#39;s parameter</span>
 <span class="sd">        as the Target (the mock&#39;s rowClick); a submodule click does</span>
 <span class="sd">        nothing.&quot;&quot;&quot;</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">armed_follower</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">armed_type_lock</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">armed_follower</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span>
         <span class="n">source_index</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">proxyModel</span><span class="o">.</span><span class="n">mapToSource</span><span class="p">(</span><span class="n">index</span><span class="p">)</span>
         <span class="n">source_index</span> <span class="o">=</span> <span class="n">source_index</span><span class="o">.</span><span class="n">sibling</span><span class="p">(</span><span class="n">source_index</span><span class="o">.</span><span class="n">row</span><span class="p">(),</span> <span class="mi">0</span><span class="p">)</span>
@@ -1503,14 +1467,19 @@
         <span class="c1"># the two panes it drives</span>
         <span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">typeSelected</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_pane_type_selected</span><span class="p">)</span>
         <span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">addTypeRequested</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_pane_add_type</span><span class="p">)</span>
+        <span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">removeTypeRequested</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_pane_remove_type</span><span class="p">)</span>
         <span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">addEntryRequested</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_pane_add_entry</span><span class="p">)</span>
         <span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">removeEntryRequested</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_pane_remove_entry</span><span class="p">)</span>
         <span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">setDefaultRequested</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_pane_set_default</span><span class="p">)</span>
+        <span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">setUnitRequested</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_pane_set_unit</span><span class="p">)</span>
+        <span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">setGlobalRequested</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_pane_set_global</span><span class="p">)</span>
+        <span class="n">gui</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">itemNewValue</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">show_global_value</span><span class="p">)</span>
         <span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">toggleTypeLockRequested</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_pane_toggle_type_lock</span><span class="p">)</span>
         <span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">addNestedRequested</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_pane_add_nested</span><span class="p">)</span>
         <span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">removeNestedRequested</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_pane_remove_nested</span><span class="p">)</span>
         <span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">addInstanceRequested</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_pane_add_instance</span><span class="p">)</span>
-        <span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">showInstanceRequested</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_pane_show_instance</span><span class="p">)</span></div>
+        <span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">showInstanceRequested</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_pane_show_instance</span><span class="p">)</span>
+        <span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">removeInstanceRequested</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_pane_remove_instance</span><span class="p">)</span></div>
 
 
     <span class="nd">@QtCore</span><span class="o">.</span><span class="n">Slot</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">)</span>
@@ -1595,15 +1564,71 @@
 <span class="sd">        returns (the Broadcast arrives on top of that; a double rebuild</span>
 <span class="sd">        is fine). The pane keeps the selected Type across rebuilds and</span>
 <span class="sd">        drops the selection when the Type is gone.&quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_load_global_values</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">rebuild</span><span class="p">(</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">types</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">parameter_units</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">typePalette</span>
         <span class="p">)</span></div>
 
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_load_global_values</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Read the global value of every Type entry — its Type Lock&#39;s</span>
+<span class="sd">        Target, or its Globals parameter — for the pane&#39;s global column.</span>
+<span class="sd">        The read broadcasts a ``parameter-call``, which only repaints rows,</span>
+<span class="sd">        so it cannot bring a rebuild back here.&quot;&quot;&quot;</span>
+        <span class="n">values</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="n">refreshed</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">for</span> <span class="n">type_name</span><span class="p">,</span> <span class="n">blueprint</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">types</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">blueprint</span><span class="o">.</span><span class="n">parameters</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="n">stored</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;target&quot;</span><span class="p">)</span>
+                <span class="n">target</span> <span class="o">=</span> <span class="p">(</span>
+                    <span class="n">relative_path</span><span class="p">(</span><span class="n">stored</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">instrument</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+                    <span class="k">if</span> <span class="n">stored</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                    <span class="k">else</span> <span class="sa">f</span><span class="s2">&quot;_globals.</span><span class="si">{</span><span class="n">type_name</span><span class="si">}</span><span class="s2">.</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">&quot;</span>
+                <span class="p">)</span>
+                <span class="k">if</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">values</span><span class="p">:</span>
+                    <span class="k">continue</span>
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="n">values</span><span class="p">[</span><span class="n">target</span><span class="p">]</span> <span class="o">=</span> <span class="n">nestedAttributeFromString</span><span class="p">(</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">instrument</span><span class="p">,</span> <span class="n">target</span>
+                    <span class="p">)()</span>
+                <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+                    <span class="n">values</span><span class="p">[</span><span class="n">target</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+                    <span class="k">if</span> <span class="ow">not</span> <span class="n">refreshed</span><span class="p">:</span>
+                        <span class="c1"># a Target the Proxy does not know yet (created</span>
+                        <span class="c1"># just now, or an entry older than its Globals</span>
+                        <span class="c1"># parameter): create the missing Globals</span>
+                        <span class="c1"># parameters, refresh the Proxy once, read again</span>
+                        <span class="n">refreshed</span> <span class="o">=</span> <span class="kc">True</span>
+                        <span class="k">try</span><span class="p">:</span>
+                            <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">instrument</span><span class="o">.</span><span class="n">ensure_global_targets</span><span class="p">()</span>
+                            <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">instrument</span><span class="p">,</span> <span class="s2">&quot;update&quot;</span><span class="p">):</span>
+                                <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">instrument</span><span class="o">.</span><span class="n">update</span><span class="p">()</span>
+                            <span class="n">values</span><span class="p">[</span><span class="n">target</span><span class="p">]</span> <span class="o">=</span> <span class="n">nestedAttributeFromString</span><span class="p">(</span>
+                                <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">instrument</span><span class="p">,</span> <span class="n">target</span>
+                            <span class="p">)()</span>
+                        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+                            <span class="k">pass</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">globalValues</span> <span class="o">=</span> <span class="n">values</span>
+
+    <span class="nd">@QtCore</span><span class="o">.</span><span class="n">Slot</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_on_pane_set_global</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">target</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;An entry&#39;s committed global value editor (Return): set the</span>
+<span class="sd">        global value, which every locked Instance follows. A refused set</span>
+<span class="sd">        shows the error text on the entries pane&#39;s note.&quot;&quot;&quot;</span>
+        <span class="n">value</span> <span class="o">=</span> <span class="n">parse_default_text</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">nestedAttributeFromString</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">instrument</span><span class="p">,</span> <span class="n">target</span><span class="p">)(</span><span class="n">value</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">show_entries_error</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">reset_entries_note</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">show_global_value</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">committed</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
     <span class="nd">@QtCore</span><span class="o">.</span><span class="n">Slot</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_on_pane_type_selected</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;The Types pane&#39;s selected Type changed: re-render the entries</span>
 <span class="sd">        and Instances panes for it.&quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_load_global_values</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">refresh_selected_panes</span><span class="p">(</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">types</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">parameter_units</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">typePalette</span>
         <span class="p">)</span>
@@ -1622,6 +1647,22 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">reset_type_note</span><span class="p">()</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">newTypeEdit</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">select_type</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">refresh_types_pane</span><span class="p">()</span>
+
+    <span class="nd">@QtCore</span><span class="o">.</span><span class="n">Slot</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_on_pane_remove_type</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;The Remove type button: remove the selected Type (D13) — the</span>
+<span class="sd">        Instances keep their parameters — and its Globals parameters under</span>
+<span class="sd">        ``_globals.&lt;type&gt;``; the Instance parameters locked to them are</span>
+<span class="sd">        unlocked first. A refused removal (the Type is nested in another)</span>
+<span class="sd">        shows the Server&#39;s error text on the strip&#39;s note.&quot;&quot;&quot;</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">instrument</span><span class="o">.</span><span class="n">remove_type</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_remove_parameters</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_globals_under</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;_globals.</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">))</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">show_type_error</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">reset_type_note</span><span class="p">()</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">refresh_types_pane</span><span class="p">()</span>
 
     <span class="nd">@QtCore</span><span class="o">.</span><span class="n">Slot</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span>
@@ -1647,10 +1688,13 @@
     <span class="nd">@QtCore</span><span class="o">.</span><span class="n">Slot</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_on_pane_remove_entry</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">type_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;An own entry&#39;s Remove button: remove the entry from the Type</span>
-<span class="sd">        only (D13) — the Instances keep the parameter. A refused removal</span>
-<span class="sd">        shows the Server&#39;s error text on the entries pane&#39;s note.&quot;&quot;&quot;</span>
+<span class="sd">        (D13) — the Instances keep the parameter — and its Globals</span>
+<span class="sd">        parameter; the Instance parameters locked to it are unlocked</span>
+<span class="sd">        first. A refused removal shows the Server&#39;s error text on the</span>
+<span class="sd">        entries pane&#39;s note.&quot;&quot;&quot;</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">instrument</span><span class="o">.</span><span class="n">remove_type_parameter</span><span class="p">(</span><span class="n">type_name</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_remove_parameters</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_globals_under</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;_globals.</span><span class="si">{</span><span class="n">type_name</span><span class="si">}</span><span class="s2">.</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">))</span>
         <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">show_entries_error</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">))</span>
         <span class="k">else</span><span class="p">:</span>
@@ -1671,7 +1715,23 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">show_entries_error</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">))</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">reset_entries_note</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">default_committed</span><span class="p">(</span><span class="n">type_name</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">refresh_types_pane</span><span class="p">()</span>
+
+    <span class="nd">@QtCore</span><span class="o">.</span><span class="n">Slot</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_on_pane_set_unit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">type_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">unit</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;An own entry&#39;s committed unit editor (Return): set the entry&#39;s</span>
+<span class="sd">        unit, which the Server propagates to every Instance (D13). The</span>
+<span class="sd">        propagation broadcasts no parameter update, so the whole GUI is</span>
+<span class="sd">        refreshed to show the Instances&#39; new units. A refused set shows</span>
+<span class="sd">        the Server&#39;s error text on the entries pane&#39;s note.&quot;&quot;&quot;</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">instrument</span><span class="o">.</span><span class="n">set_type_parameter_unit</span><span class="p">(</span><span class="n">type_name</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">unit</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">show_entries_error</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">reset_entries_note</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">refreshAll</span><span class="p">()</span>
 
     <span class="nd">@QtCore</span><span class="o">.</span><span class="n">Slot</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_on_pane_toggle_type_lock</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">type_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -1739,6 +1799,57 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">reset_instances_note</span><span class="p">()</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">newInstanceEdit</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">refresh_types_pane</span><span class="p">()</span>
+
+    <span class="nd">@QtCore</span><span class="o">.</span><span class="n">Slot</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_on_pane_remove_instance</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">instance</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;An instance row&#39;s delete button: after confirmation, remove</span>
+<span class="sd">        every parameter under the Instance; the emptied Parameter Groups</span>
+<span class="sd">        go with them. A refused removal shows the Server&#39;s error text on</span>
+<span class="sd">        the instances pane&#39;s note.&quot;&quot;&quot;</span>
+        <span class="n">paths</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">path</span>
+            <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">parameter_units</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">instance</span><span class="si">}</span><span class="s2">.&quot;</span><span class="p">)</span>
+        <span class="p">]</span>
+        <span class="n">answer</span> <span class="o">=</span> <span class="n">QtWidgets</span><span class="o">.</span><span class="n">QMessageBox</span><span class="o">.</span><span class="n">question</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="p">,</span>
+            <span class="s2">&quot;Delete instance?&quot;</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s2">&quot;Delete </span><span class="si">{</span><span class="n">instance</span><span class="si">}</span><span class="s2"> and its </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">paths</span><span class="p">)</span><span class="si">}</span><span class="s2"> parameters?&quot;</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">answer</span> <span class="o">!=</span> <span class="n">QtWidgets</span><span class="o">.</span><span class="n">QMessageBox</span><span class="o">.</span><span class="n">StandardButton</span><span class="o">.</span><span class="n">Yes</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_remove_parameters</span><span class="p">(</span><span class="n">paths</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">show_instances_error</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">typesPane</span><span class="o">.</span><span class="n">reset_instances_note</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">refresh_types_pane</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_remove_parameters</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">paths</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Remove the parameters at ``paths``; the emptied Parameter Groups</span>
+<span class="sd">        go with them, and every Lock on one of them is dropped, so its</span>
+<span class="sd">        Follower answers with its own value again. The Server is called</span>
+<span class="sd">        directly and the proxy refreshed once: the proxy&#39;s</span>
+<span class="sd">        remove_parameter refetches the whole blueprint after every call.&quot;&quot;&quot;</span>
+        <span class="n">instrument</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">instrument</span>
+        <span class="n">cli</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">instrument</span><span class="p">,</span> <span class="s2">&quot;cli&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">cli</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">instrument</span><span class="o">.</span><span class="n">remove_parameter</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">cli</span><span class="o">.</span><span class="n">call</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">instrument</span><span class="o">.</span><span class="n">remotePath</span><span class="si">}</span><span class="s2">.remove_parameter&quot;</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">cli</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">paths</span><span class="p">:</span>
+            <span class="n">instrument</span><span class="o">.</span><span class="n">update</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_globals_under</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prefix</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;The Globals parameters at or under ``prefix`` — a Type&#39;s</span>
+<span class="sd">        ``_globals.&lt;type&gt;`` or an entry&#39;s ``_globals.&lt;type&gt;.&lt;path&gt;``.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="p">[</span>
+            <span class="n">path</span>
+            <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">parameter_units</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">path</span> <span class="o">==</span> <span class="n">prefix</span> <span class="ow">or</span> <span class="n">path</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2">.&quot;</span><span class="p">)</span>
+        <span class="p">]</span>
 
     <span class="nd">@QtCore</span><span class="o">.</span><span class="n">Slot</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_on_pane_show_instance</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">type_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">instance</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -1869,12 +1980,19 @@
         <span class="c1"># 5.6), kept on the GUI so tests can drive it; ``None`` while no</span>
         <span class="c1"># removal that needs one is in flight.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">removalDialog</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">QtWidgets</span><span class="o">.</span><span class="n">QMessageBox</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="c1"># The warning shown when a profile switch is refused, kept on the</span>
+        <span class="c1"># GUI so tests can find and close it; ``None`` until one is shown.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">profileErrorDialog</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">QtWidgets</span><span class="o">.</span><span class="n">QMessageBox</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="c1"># The Types tab and tints, and the Lock column, arm strip and Locks</span>
         <span class="c1"># panel, each run through a controller that wires its own widgets</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">typesController</span> <span class="o">=</span> <span class="n">TypesController</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">locksController</span> <span class="o">=</span> <span class="n">LocksController</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">connectSignals</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">loadProfile</span><span class="p">()</span>
+        <span class="c1"># Opening the GUI shows the Parameter Manager as it is: no profile</span>
+        <span class="c1"># is switched, loaded or saved (switching here used to load</span>
+        <span class="c1"># whichever profile the combo listed first, possibly another</span>
+        <span class="c1"># Parameter Manager&#39;s, and empty this one).</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">refreshAll</span><span class="p">()</span>
 
 <div class="viewcode-block" id="ParameterManagerGui.changeEvent">
 <a class="viewcode-back" href="../../../../api/generated/instrumentserver.gui.parameter_manager.widget.html#instrumentserver.gui.parameter_manager.widget.ParameterManagerGui.changeEvent">[docs]</a>
@@ -2050,7 +2168,19 @@
     <span class="nd">@QtCore</span><span class="o">.</span><span class="n">Slot</span><span class="p">()</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">loadProfile</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">profileName</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">profileManager</span><span class="o">.</span><span class="n">currentText</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">instrument</span><span class="o">.</span><span class="n">switch_to_profile</span><span class="p">(</span><span class="n">profileName</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">profileName</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">instrument</span><span class="o">.</span><span class="n">switch_to_profile</span><span class="p">(</span><span class="n">profileName</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+            <span class="c1"># switch_to_profile refuses before it saves or clears anything,</span>
+            <span class="c1"># so the Parameter Manager is unchanged: put the combo back on</span>
+            <span class="c1"># its profile and say why</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Could not switch to profile &#39;</span><span class="si">{</span><span class="n">profileName</span><span class="si">}</span><span class="s2">&#39;: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">instrument</span><span class="o">.</span><span class="n">refresh_profiles</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">profileManager</span><span class="o">.</span><span class="n">refresh</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_showProfileError</span><span class="p">(</span><span class="n">profileName</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
+            <span class="k">return</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">refreshAll</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">instrument</span><span class="o">.</span><span class="n">refresh_profiles</span><span class="p">()</span>
         <span class="c1"># a profile load emits no parameter-creation/parameter-deletion</span>
@@ -2060,6 +2190,21 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">typesController</span><span class="o">.</span><span class="n">apply_tints</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">locksController</span><span class="o">.</span><span class="n">apply_locks</span><span class="p">()</span></div>
 
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_showProfileError</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">profileName</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">error</span><span class="p">:</span> <span class="ne">Exception</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Show a non-blocking warning that the switch to ``profileName``</span>
+<span class="sd">        was refused.&quot;&quot;&quot;</span>
+        <span class="n">box</span> <span class="o">=</span> <span class="n">QtWidgets</span><span class="o">.</span><span class="n">QMessageBox</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+        <span class="n">box</span><span class="o">.</span><span class="n">setObjectName</span><span class="p">(</span><span class="s2">&quot;profileErrorDialog&quot;</span><span class="p">)</span>
+        <span class="n">box</span><span class="o">.</span><span class="n">setIcon</span><span class="p">(</span><span class="n">QtWidgets</span><span class="o">.</span><span class="n">QMessageBox</span><span class="o">.</span><span class="n">Icon</span><span class="o">.</span><span class="n">Warning</span><span class="p">)</span>
+        <span class="n">box</span><span class="o">.</span><span class="n">setWindowTitle</span><span class="p">(</span><span class="s2">&quot;Profile not loaded&quot;</span><span class="p">)</span>
+        <span class="n">box</span><span class="o">.</span><span class="n">setText</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;Could not switch to profile &#39;</span><span class="si">{</span><span class="n">profileName</span><span class="si">}</span><span class="s2">&#39;. &quot;</span>
+            <span class="s2">&quot;The Parameter Manager was not changed.&quot;</span>
+        <span class="p">)</span>
+        <span class="n">box</span><span class="o">.</span><span class="n">setDetailedText</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">error</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">profileErrorDialog</span> <span class="o">=</span> <span class="n">box</span>
+        <span class="n">box</span><span class="o">.</span><span class="n">open</span><span class="p">()</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_toggle_tabs</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;The show_types shortcut (plan task 5.6): switch between the</span>

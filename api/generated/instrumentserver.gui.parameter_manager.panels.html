@@ -521,7 +521,7 @@ Lock arm strip and Locks panel, and the Types tab.</p>
 <td><p>Data role under which a Locks panel row's path (relative to the Parameter Manager) is stored on its first item, so the rows can be found again after a rebuild.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#instrumentserver.gui.parameter_manager.panels.ENTRIES_UNIT_WIDTH" title="instrumentserver.gui.parameter_manager.panels.ENTRIES_UNIT_WIDTH"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ENTRIES_UNIT_WIDTH</span></code></a></p></td>
-<td><p>Fixed pixel widths of the entries pane's unit, &quot;locked to&quot; and default columns (the mock's 60/200/252 trio).</p></td>
+<td><p>Pixel widths of the entries pane's unit, default, global and &quot;locked to global&quot; columns.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#instrumentserver.gui.parameter_manager.panels.INSTANCES_COUNT_WIDTH" title="instrumentserver.gui.parameter_manager.panels.INSTANCES_COUNT_WIDTH"><code class="xref py py-obj docutils literal notranslate"><span class="pre">INSTANCES_COUNT_WIDTH</span></code></a></p></td>
 <td><p>Fixed pixel widths of the instances pane's parameter-count, &quot;also&quot; and button columns (the mock's 150/160/110 trio).</p></td>
@@ -559,8 +559,8 @@ Lock arm strip and Locks panel, and the Types tab.</p>
 <dl class="py data">
 <dt class="sig sig-object py" id="instrumentserver.gui.parameter_manager.panels.ENTRIES_UNIT_WIDTH">
 <span class="sig-prename descclassname"><span class="pre">instrumentserver.gui.parameter_manager.panels.</span></span><span class="sig-name descname"><span class="pre">ENTRIES_UNIT_WIDTH</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">60</span></span><a class="headerlink" href="#instrumentserver.gui.parameter_manager.panels.ENTRIES_UNIT_WIDTH" title="Link to this definition">#</a></dt>
-<dd><p>Fixed pixel widths of the entries pane’s unit, “locked to” and default
-columns (the mock’s 60/200/252 trio).</p>
+<dd><p>Pixel widths of the entries pane’s unit, default, global and “locked to
+global” columns.</p>
 </dd></dl>
 
 <dl class="py class">
@@ -800,10 +800,12 @@ around the selected Type.</p>
 effective parameters, each row tinted with the Type’s colour — and the
 New type strip. Right, above: the entries of the selected Type as a
 tree. Own entries carry an editable default (Return or the set button
-commits), a Remove button and the Type Lock toggle in the “locked to”
-column, with a re-target button and the Target’s path while locked.
-Entries from Nested Types render read-only with “defined by &lt;type&gt;”.
-Submodule rows show <code class="docutils literal notranslate"><span class="pre">type:</span> <span class="pre">&lt;t&gt;</span></code> in the “locked to” column and, for
+commits), a Remove button, the global value in the “global” column —
+the Type Lock’s Target, or the entry’s Globals parameter while
+unlocked (Return sets it) — and the Type Lock toggle in the “locked
+to global” column, with the Target’s path while locked. Entries from Nested Types render read-only with “defined by
+&lt;type&gt;”. Submodule rows show <code class="docutils literal notranslate"><span class="pre">type:</span> <span class="pre">&lt;t&gt;</span></code> in the “locked to global”
+column and, for
 the selected Type’s own Nested Types, a Remove button. Beneath the
 tree run the “Add to type” and “Nested type” strips and a note line.
 Right, below: the Instances of the selected Type — name, parameter
@@ -812,7 +814,7 @@ with the New instance strip and a note line.</p>
 <p>The pane never talks to the Server: every action is emitted as a
 signal — <code class="docutils literal notranslate"><span class="pre">addTypeRequested</span></code>, <code class="docutils literal notranslate"><span class="pre">addEntryRequested</span></code>,
 <code class="docutils literal notranslate"><span class="pre">removeEntryRequested</span></code>, <code class="docutils literal notranslate"><span class="pre">setDefaultRequested</span></code>,
-<code class="docutils literal notranslate"><span class="pre">toggleTypeLockRequested</span></code>, <code class="docutils literal notranslate"><span class="pre">retargetTypeLockRequested</span></code>,
+<code class="docutils literal notranslate"><span class="pre">toggleTypeLockRequested</span></code>,
 <code class="docutils literal notranslate"><span class="pre">addNestedRequested</span></code>, <code class="docutils literal notranslate"><span class="pre">removeNestedRequested</span></code>,
 <code class="docutils literal notranslate"><span class="pre">addInstanceRequested</span></code> and <code class="docutils literal notranslate"><span class="pre">showInstanceRequested</span></code> — and
 <a class="reference internal" href="instrumentserver.gui.parameter_manager.widget.html#instrumentserver.gui.parameter_manager.widget.ParameterManagerGui" title="instrumentserver.gui.parameter_manager.widget.ParameterManagerGui"><code class="xref py py-class docutils literal notranslate"><span class="pre">ParameterManagerGui</span></code></a>, which owns the pane, performs it and
@@ -849,9 +851,36 @@ Emitted when the user presses the New type strip’s Add button;
 the name is trimmed and not empty.</p>
 </dd></dl>
 
+<dl class="py method">
+<dt class="sig sig-object py" id="instrumentserver.gui.parameter_manager.panels.TypesPane.default_committed">
+<span class="sig-name descname"><span class="pre">default_committed</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">type_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../../_modules/instrumentserver/gui/parameter_manager/panels.html#TypesPane.default_committed"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.default_committed" title="Link to this definition">#</a></dt>
+<dd><p>Forget the committed default edit of the entry <code class="docutils literal notranslate"><span class="pre">path</span></code>: the
+next rebuild shows the stored default with a plain set button.</p>
+</dd></dl>
+
 <dl class="py attribute">
 <dt class="sig sig-object py" id="instrumentserver.gui.parameter_manager.panels.TypesPane.entryWidgets">
 <span class="sig-name descname"><span class="pre">entryWidgets</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Dict" title="(in Python v3.15)"><span class="pre">Dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Dict" title="(in Python v3.15)"><span class="pre">Dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.entryWidgets" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="instrumentserver.gui.parameter_manager.panels.TypesPane.globalEditors">
+<span class="sig-name descname"><span class="pre">globalEditors</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Dict" title="(in Python v3.15)"><span class="pre">Dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Tuple" title="(in Python v3.15)"><span class="pre">Tuple</span></a><span class="p"><span class="pre">[</span></span><span class="pre">QLineEdit</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="instrumentserver.gui.parameters.html#instrumentserver.gui.parameters.SetButton" title="instrumentserver.gui.parameters.SetButton"><span class="pre">SetButton</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.globalEditors" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="instrumentserver.gui.parameter_manager.panels.TypesPane.globalValues">
+<span class="sig-name descname"><span class="pre">globalValues</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Dict" title="(in Python v3.15)"><span class="pre">Dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.globalValues" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="instrumentserver.gui.parameter_manager.panels.TypesPane.pendingDefaults">
+<span class="sig-name descname"><span class="pre">pendingDefaults</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Dict" title="(in Python v3.15)"><span class="pre">Dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Tuple" title="(in Python v3.15)"><span class="pre">Tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.pendingDefaults" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="instrumentserver.gui.parameter_manager.panels.TypesPane.pendingGlobals">
+<span class="sig-name descname"><span class="pre">pendingGlobals</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Dict" title="(in Python v3.15)"><span class="pre">Dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.pendingGlobals" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py method">
@@ -879,11 +908,27 @@ Type’s name and the entry path.</p>
 </dd></dl>
 
 <dl class="py attribute">
+<dt class="sig sig-object py" id="instrumentserver.gui.parameter_manager.panels.TypesPane.removeInstanceRequested">
+<span class="sig-name descname"><span class="pre">removeInstanceRequested</span></span><a class="headerlink" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.removeInstanceRequested" title="Link to this definition">#</a></dt>
+<dd><p>Signal(str)
+Emitted when the user presses an instance row’s delete button: the
+Instance’s name.</p>
+</dd></dl>
+
+<dl class="py attribute">
 <dt class="sig sig-object py" id="instrumentserver.gui.parameter_manager.panels.TypesPane.removeNestedRequested">
 <span class="sig-name descname"><span class="pre">removeNestedRequested</span></span><a class="headerlink" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.removeNestedRequested" title="Link to this definition">#</a></dt>
 <dd><p>Signal(str, str)
 Emitted when the user presses an own Nested Type’s Remove button:
 the Type’s name and the submodule.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="instrumentserver.gui.parameter_manager.panels.TypesPane.removeTypeRequested">
+<span class="sig-name descname"><span class="pre">removeTypeRequested</span></span><a class="headerlink" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.removeTypeRequested" title="Link to this definition">#</a></dt>
+<dd><p>Signal(str)
+Emitted when the user presses the Remove type button: the selected
+Type’s name.</p>
 </dd></dl>
 
 <dl class="py attribute">
@@ -909,14 +954,6 @@ the Type’s name and the submodule.</p>
 <dd><p>Restore the New type strip’s default note (empty).</p>
 </dd></dl>
 
-<dl class="py attribute">
-<dt class="sig sig-object py" id="instrumentserver.gui.parameter_manager.panels.TypesPane.retargetTypeLockRequested">
-<span class="sig-name descname"><span class="pre">retargetTypeLockRequested</span></span><a class="headerlink" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.retargetTypeLockRequested" title="Link to this definition">#</a></dt>
-<dd><p>Signal(str, str)
-Emitted when the user presses a locked entry’s re-target button:
-the Type’s name and the entry path.</p>
-</dd></dl>
-
 <dl class="py method">
 <dt class="sig sig-object py" id="instrumentserver.gui.parameter_manager.panels.TypesPane.select_type">
 <span class="sig-name descname"><span class="pre">select_type</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../../_modules/instrumentserver/gui/parameter_manager/panels.html#TypesPane.select_type"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.select_type" title="Link to this definition">#</a></dt>
@@ -937,6 +974,22 @@ from. Used after the Server call that creates the Type.</p>
 Emitted when the user commits an own entry’s default editor
 (Return or the set button): the Type’s name, the entry path and
 the editor’s text.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="instrumentserver.gui.parameter_manager.panels.TypesPane.setGlobalRequested">
+<span class="sig-name descname"><span class="pre">setGlobalRequested</span></span><a class="headerlink" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.setGlobalRequested" title="Link to this definition">#</a></dt>
+<dd><p>Signal(str, str)
+Emitted when the user commits a locked entry’s global value editor
+(Return): the Target’s path and the editor’s text.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="instrumentserver.gui.parameter_manager.panels.TypesPane.setUnitRequested">
+<span class="sig-name descname"><span class="pre">setUnitRequested</span></span><a class="headerlink" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.setUnitRequested" title="Link to this definition">#</a></dt>
+<dd><p>Signal(str, str, str)
+Emitted when the user commits an own entry’s unit editor (Return):
+the Type’s name, the entry path and the editor’s text.</p>
 </dd></dl>
 
 <dl class="py attribute">
@@ -963,6 +1016,15 @@ Type’s name and the Instance’s name.</p>
 <span class="sig-name descname"><span class="pre">show_entries_note</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../../_modules/instrumentserver/gui/parameter_manager/panels.html#TypesPane.show_entries_note"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.show_entries_note" title="Link to this definition">#</a></dt>
 <dd><p>Show <code class="docutils literal notranslate"><span class="pre">text</span></code> on the entries pane’s note in the normal colour
 (a skipped-Lock warning, for example).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="instrumentserver.gui.parameter_manager.panels.TypesPane.show_global_value">
+<span class="sig-name descname"><span class="pre">show_global_value</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">target</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">committed</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="instrumentserver.params.html#instrumentserver.params.ParameterTypes.bool" title="instrumentserver.params.ParameterTypes.bool"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../../_modules/instrumentserver/gui/parameter_manager/panels.html#TypesPane.show_global_value"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.show_global_value" title="Link to this definition">#</a></dt>
+<dd><p>Show <code class="docutils literal notranslate"><span class="pre">value</span></code> on the global value editor of the Target at
+<code class="docutils literal notranslate"><span class="pre">target</span></code>, if the entries pane shows one. An edit not committed
+yet keeps its text unless <code class="docutils literal notranslate"><span class="pre">committed</span></code> — the value was just set
+from it — which also turns its set button back.</p>
 </dd></dl>
 
 <dl class="py method">
@@ -1096,23 +1158,32 @@ Parameter Manager for the state tooltip; the tree’s delegate passes
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.addInstanceRequested"><code class="docutils literal notranslate"><span class="pre">TypesPane.addInstanceRequested</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.addNestedRequested"><code class="docutils literal notranslate"><span class="pre">TypesPane.addNestedRequested</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.addTypeRequested"><code class="docutils literal notranslate"><span class="pre">TypesPane.addTypeRequested</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.default_committed"><code class="docutils literal notranslate"><span class="pre">TypesPane.default_committed()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.entryWidgets"><code class="docutils literal notranslate"><span class="pre">TypesPane.entryWidgets</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.globalEditors"><code class="docutils literal notranslate"><span class="pre">TypesPane.globalEditors</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.globalValues"><code class="docutils literal notranslate"><span class="pre">TypesPane.globalValues</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.pendingDefaults"><code class="docutils literal notranslate"><span class="pre">TypesPane.pendingDefaults</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.pendingGlobals"><code class="docutils literal notranslate"><span class="pre">TypesPane.pendingGlobals</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.rebuild"><code class="docutils literal notranslate"><span class="pre">TypesPane.rebuild()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.refresh_selected_panes"><code class="docutils literal notranslate"><span class="pre">TypesPane.refresh_selected_panes()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.removeEntryRequested"><code class="docutils literal notranslate"><span class="pre">TypesPane.removeEntryRequested</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.removeInstanceRequested"><code class="docutils literal notranslate"><span class="pre">TypesPane.removeInstanceRequested</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.removeNestedRequested"><code class="docutils literal notranslate"><span class="pre">TypesPane.removeNestedRequested</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.removeTypeRequested"><code class="docutils literal notranslate"><span class="pre">TypesPane.removeTypeRequested</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.requestedType"><code class="docutils literal notranslate"><span class="pre">TypesPane.requestedType</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.reset_entries_note"><code class="docutils literal notranslate"><span class="pre">TypesPane.reset_entries_note()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.reset_instances_note"><code class="docutils literal notranslate"><span class="pre">TypesPane.reset_instances_note()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.reset_type_note"><code class="docutils literal notranslate"><span class="pre">TypesPane.reset_type_note()</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.retargetTypeLockRequested"><code class="docutils literal notranslate"><span class="pre">TypesPane.retargetTypeLockRequested</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.select_type"><code class="docutils literal notranslate"><span class="pre">TypesPane.select_type()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.selectedType"><code class="docutils literal notranslate"><span class="pre">TypesPane.selectedType</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.setDefaultRequested"><code class="docutils literal notranslate"><span class="pre">TypesPane.setDefaultRequested</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.setGlobalRequested"><code class="docutils literal notranslate"><span class="pre">TypesPane.setGlobalRequested</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.setUnitRequested"><code class="docutils literal notranslate"><span class="pre">TypesPane.setUnitRequested</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.showButtons"><code class="docutils literal notranslate"><span class="pre">TypesPane.showButtons</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.showInstanceRequested"><code class="docutils literal notranslate"><span class="pre">TypesPane.showInstanceRequested</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.show_entries_error"><code class="docutils literal notranslate"><span class="pre">TypesPane.show_entries_error()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.show_entries_note"><code class="docutils literal notranslate"><span class="pre">TypesPane.show_entries_note()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.show_global_value"><code class="docutils literal notranslate"><span class="pre">TypesPane.show_global_value()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.show_instances_error"><code class="docutils literal notranslate"><span class="pre">TypesPane.show_instances_error()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.show_type_error"><code class="docutils literal notranslate"><span class="pre">TypesPane.show_type_error()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.panels.TypesPane.toggleTypeLockRequested"><code class="docutils literal notranslate"><span class="pre">TypesPane.toggleTypeLockRequested</span></code></a></li>

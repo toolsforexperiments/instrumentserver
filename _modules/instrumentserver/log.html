@@ -458,21 +458,45 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">_LogBridge</span><span class="p">(</span><span class="n">QtCore</span><span class="o">.</span><span class="n">QObject</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;The Qt side of :class:`QLogHandler`: the text widget, and the signal</span>
 <span class="sd">    that carries each html line into the GUI thread, where the slot</span>
-<span class="sd">    appends it to the widget.&quot;&quot;&quot;</span>
+<span class="sd">    appends it to the widget.</span>
+
+<span class="sd">    The bridge has no Qt parent, so Qt never deletes it together with the</span>
+<span class="sd">    widget. Records are emitted on it from any thread (the server logs</span>
+<span class="sd">    from its own), and a parent deleting it in the GUI thread while</span>
+<span class="sd">    another thread emits on it crashes or deadlocks. The handler deletes</span>
+<span class="sd">    the bridge itself (:meth:`QLogHandler.detach`), only after no thread</span>
+<span class="sd">    can emit on it any more.&quot;&quot;&quot;</span>
 
     <span class="c1">#: Signal(str) : Emitted with the html-formatted log record to append to the widget</span>
     <span class="n">new_html</span> <span class="o">=</span> <span class="n">QtCore</span><span class="o">.</span><span class="n">Signal</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">QtWidgets</span><span class="o">.</span><span class="n">QWidget</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">parent</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">parent</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">QtWidgets</span><span class="o">.</span><span class="n">QWidget</span><span class="p">],</span>
+        <span class="n">on_widget_destroyed</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="kc">None</span><span class="p">],</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">widget</span> <span class="o">=</span> <span class="n">QtWidgets</span><span class="o">.</span><span class="n">QTextEdit</span><span class="p">(</span><span class="n">parent</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">widget</span><span class="o">.</span><span class="n">setReadOnly</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_widget_alive</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_on_widget_destroyed_cb</span> <span class="o">=</span> <span class="n">on_widget_destroyed</span>
         <span class="c1"># connect signal to slot that actually touches the widget (GUI thread)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">new_html</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_append_html</span><span class="p">)</span>
+        <span class="c1"># the widget dies with its parent (the LogWidget); both run in the</span>
+        <span class="c1"># GUI thread, so this slot runs right inside the deletion</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">widget</span><span class="o">.</span><span class="n">destroyed</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_widget_destroyed</span><span class="p">)</span>
+
+    <span class="nd">@QtCore</span><span class="o">.</span><span class="n">Slot</span><span class="p">()</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_on_widget_destroyed</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_widget_alive</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_on_widget_destroyed_cb</span><span class="p">()</span>
 
     <span class="nd">@QtCore</span><span class="o">.</span><span class="n">Slot</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_append_html</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">html</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Append HTML to the text widget in the GUI thread.&quot;&quot;&quot;</span>
+        <span class="c1"># a line posted before the widget was deleted can arrive after it</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_widget_alive</span><span class="p">:</span>
+            <span class="k">return</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">widget</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">html</span><span class="p">)</span>
         <span class="c1"># reset char format so bold/italics don’t bleed into the next line</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">widget</span><span class="o">.</span><span class="n">setCurrentCharFormat</span><span class="p">(</span><span class="n">QtGui</span><span class="o">.</span><span class="n">QTextCharFormat</span><span class="p">())</span>
@@ -491,7 +515,11 @@
 <span class="sd">    ``QObject``: :func:`logging.shutdown` visits every handler at</span>
 <span class="sd">    interpreter exit, after Qt has deleted the widgets, and touching a</span>
 <span class="sd">    deleted ``QObject`` there raises. The Qt objects live in a</span>
-<span class="sd">    :class:`_LogBridge` parented to ``parent``.&quot;&quot;&quot;</span>
+<span class="sd">    :class:`_LogBridge`; the text widget is parented to ``parent``.</span>
+
+<span class="sd">    When the text widget is deleted the handler detaches itself from every</span>
+<span class="sd">    logger, so windows that come and go (each server window has a</span>
+<span class="sd">    LogWidget) leave no handlers behind on the shared logger.&quot;&quot;&quot;</span>
 
     <span class="n">COLORS</span> <span class="o">=</span> <span class="p">{</span>
         <span class="n">logging</span><span class="o">.</span><span class="n">ERROR</span><span class="p">:</span> <span class="n">QtGui</span><span class="o">.</span><span class="n">QColor</span><span class="p">(</span><span class="s2">&quot;red&quot;</span><span class="p">),</span>
@@ -502,7 +530,8 @@
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">QtWidgets</span><span class="o">.</span><span class="n">QWidget</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_bridge</span> <span class="o">=</span> <span class="n">_LogBridge</span><span class="p">(</span><span class="n">parent</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_closed</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_bridge</span> <span class="o">=</span> <span class="n">_LogBridge</span><span class="p">(</span><span class="n">parent</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">detach</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">widget</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_bridge</span><span class="o">.</span><span class="n">widget</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_transform</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Callable</span><span class="p">[[</span><span class="n">logging</span><span class="o">.</span><span class="n">LogRecord</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]]]</span> <span class="o">=</span> <span class="p">(</span>
             <span class="kc">None</span>
@@ -520,6 +549,11 @@
 <div class="viewcode-block" id="QLogHandler.emit">
 <a class="viewcode-back" href="../../api/generated/instrumentserver.log.html#instrumentserver.log.QLogHandler.emit">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">emit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">record</span><span class="p">:</span> <span class="n">logging</span><span class="o">.</span><span class="n">LogRecord</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># logging.Handler.handle holds self.lock around emit, and detach</span>
+        <span class="c1"># sets _closed under the same lock: once detach has returned, no</span>
+        <span class="c1"># thread is inside emit or can enter the bridge again</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_closed</span><span class="p">:</span>
+            <span class="k">return</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="n">formatted</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">record</span><span class="p">)</span>  <span class="c1"># prefix + message</span>
             <span class="n">raw_msg</span> <span class="o">=</span> <span class="n">record</span><span class="o">.</span><span class="n">getMessage</span><span class="p">()</span>  <span class="c1"># message only</span>
@@ -555,17 +589,39 @@
 
             <span class="bp">self</span><span class="o">.</span><span class="n">_bridge</span><span class="o">.</span><span class="n">new_html</span><span class="o">.</span><span class="n">emit</span><span class="p">(</span><span class="n">html</span><span class="p">)</span>
         <span class="k">except</span> <span class="ne">RuntimeError</span><span class="p">:</span>
-            <span class="c1"># Widget has been destroyed; detach self from the logger so we</span>
-            <span class="c1"># stop receiving further records and Python can collect us.</span>
-            <span class="c1"># Assign a new list rather than removeHandler: the logger is</span>
-            <span class="c1"># iterating over its handlers list right now, and removing from</span>
-            <span class="c1"># it in place would skip the handler after this one.</span>
-            <span class="k">for</span> <span class="n">lg</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="n">logging</span><span class="o">.</span><span class="n">Logger</span><span class="o">.</span><span class="n">manager</span><span class="o">.</span><span class="n">loggerDict</span><span class="o">.</span><span class="n">values</span><span class="p">())</span> <span class="o">+</span> <span class="p">[</span>
-                <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">()</span>
-            <span class="p">]:</span>
-                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">lg</span><span class="p">,</span> <span class="n">logging</span><span class="o">.</span><span class="n">Logger</span><span class="p">)</span> <span class="ow">and</span> <span class="bp">self</span> <span class="ow">in</span> <span class="n">lg</span><span class="o">.</span><span class="n">handlers</span><span class="p">:</span>
-                    <span class="n">lg</span><span class="o">.</span><span class="n">handlers</span> <span class="o">=</span> <span class="p">[</span><span class="n">h</span> <span class="k">for</span> <span class="n">h</span> <span class="ow">in</span> <span class="n">lg</span><span class="o">.</span><span class="n">handlers</span> <span class="k">if</span> <span class="n">h</span> <span class="ow">is</span> <span class="ow">not</span> <span class="bp">self</span><span class="p">]</span></div>
-</div>
+            <span class="c1"># the bridge is gone (e.g. at interpreter exit): stop receiving</span>
+            <span class="c1"># records so Python can collect us</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_remove_from_loggers</span><span class="p">()</span></div>
+
+
+<div class="viewcode-block" id="QLogHandler.detach">
+<a class="viewcode-back" href="../../api/generated/instrumentserver.log.html#instrumentserver.log.QLogHandler.detach">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">detach</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Stop handling records and delete the bridge.</span>
+
+<span class="sd">        Called in the GUI thread when the text widget is deleted. Waits for</span>
+<span class="sd">        a record another thread is emitting right now, then removes the</span>
+<span class="sd">        handler from every logger and schedules the bridge for deletion.&quot;&quot;&quot;</span>
+        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">lock</span><span class="p">:</span>  <span class="c1"># type: ignore[union-attr]</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_closed</span><span class="p">:</span>
+                <span class="k">return</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_closed</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_remove_from_loggers</span><span class="p">()</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_bridge</span><span class="o">.</span><span class="n">deleteLater</span><span class="p">()</span>
+        <span class="k">except</span> <span class="ne">RuntimeError</span><span class="p">:</span>
+            <span class="k">pass</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_remove_from_loggers</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># Assign a new list rather than removeHandler: another thread (or</span>
+        <span class="c1"># this one) may be iterating over the logger&#39;s handlers right now,</span>
+        <span class="c1"># and removing from the list in place would skip the next handler.</span>
+        <span class="k">for</span> <span class="n">lg</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="n">logging</span><span class="o">.</span><span class="n">Logger</span><span class="o">.</span><span class="n">manager</span><span class="o">.</span><span class="n">loggerDict</span><span class="o">.</span><span class="n">values</span><span class="p">())</span> <span class="o">+</span> <span class="p">[</span>
+            <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">()</span>
+        <span class="p">]:</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">lg</span><span class="p">,</span> <span class="n">logging</span><span class="o">.</span><span class="n">Logger</span><span class="p">)</span> <span class="ow">and</span> <span class="bp">self</span> <span class="ow">in</span> <span class="n">lg</span><span class="o">.</span><span class="n">handlers</span><span class="p">:</span>
+                <span class="n">lg</span><span class="o">.</span><span class="n">handlers</span> <span class="o">=</span> <span class="p">[</span><span class="n">h</span> <span class="k">for</span> <span class="n">h</span> <span class="ow">in</span> <span class="n">lg</span><span class="o">.</span><span class="n">handlers</span> <span class="k">if</span> <span class="n">h</span> <span class="ow">is</span> <span class="ow">not</span> <span class="bp">self</span><span class="p">]</span></div>
 
 
 

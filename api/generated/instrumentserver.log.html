@@ -574,11 +574,23 @@ The handler has the actual widget that is used to display the logs.</p>
 <code class="docutils literal notranslate"><span class="pre">QObject</span></code>: <a class="reference external" href="https://docs.python.org/3/library/logging.html#logging.shutdown" title="(in Python v3.15)"><code class="xref py py-func docutils literal notranslate"><span class="pre">logging.shutdown()</span></code></a> visits every handler at
 interpreter exit, after Qt has deleted the widgets, and touching a
 deleted <code class="docutils literal notranslate"><span class="pre">QObject</span></code> there raises. The Qt objects live in a
-<code class="xref py py-class docutils literal notranslate"><span class="pre">_LogBridge</span></code> parented to <code class="docutils literal notranslate"><span class="pre">parent</span></code>.</p>
+<code class="xref py py-class docutils literal notranslate"><span class="pre">_LogBridge</span></code>; the text widget is parented to <code class="docutils literal notranslate"><span class="pre">parent</span></code>.</p>
+<p>When the text widget is deleted the handler detaches itself from every
+logger, so windows that come and go (each server window has a
+LogWidget) leave no handlers behind on the shared logger.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="instrumentserver.log.QLogHandler.COLORS">
 <span class="sig-name descname"><span class="pre">COLORS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{10:</span> <span class="pre">&lt;PyQt5.QtGui.QColor</span> <span class="pre">object&gt;,</span> <span class="pre">20:</span> <span class="pre">&lt;PyQt5.QtGui.QColor</span> <span class="pre">object&gt;,</span> <span class="pre">30:</span> <span class="pre">&lt;PyQt5.QtGui.QColor</span> <span class="pre">object&gt;,</span> <span class="pre">40:</span> <span class="pre">&lt;PyQt5.QtGui.QColor</span> <span class="pre">object&gt;}</span></span><a class="headerlink" href="#instrumentserver.log.QLogHandler.COLORS" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="instrumentserver.log.QLogHandler.detach">
+<span class="sig-name descname"><span class="pre">detach</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../../_modules/instrumentserver/log.html#QLogHandler.detach"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#instrumentserver.log.QLogHandler.detach" title="Link to this definition">#</a></dt>
+<dd><p>Stop handling records and delete the bridge.</p>
+<p>Called in the GUI thread when the text widget is deleted. Waits for
+a record another thread is emitting right now, then removes the
+handler from every logger and schedules the bridge for deletion.</p>
+</dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="instrumentserver.log.QLogHandler.emit">
@@ -674,6 +686,7 @@ raises a NotImplementedError.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.log.LogWidget"><code class="docutils literal notranslate"><span class="pre">LogWidget</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.log.QLogHandler"><code class="docutils literal notranslate"><span class="pre">QLogHandler</span></code></a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.log.QLogHandler.COLORS"><code class="docutils literal notranslate"><span class="pre">QLogHandler.COLORS</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.log.QLogHandler.detach"><code class="docutils literal notranslate"><span class="pre">QLogHandler.detach()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.log.QLogHandler.emit"><code class="docutils literal notranslate"><span class="pre">QLogHandler.emit()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.log.QLogHandler.set_transform"><code class="docutils literal notranslate"><span class="pre">QLogHandler.set_transform()</span></code></a></li>
 </ul>

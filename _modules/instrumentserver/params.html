@@ -610,12 +610,16 @@
 <span class="sd">        not read a second time. With a falsy ``update`` the Target is read</span>
 <span class="sd">        directly — not its cache — so that each hop of a chain reads</span>
 <span class="sd">        according to its own state (D7).</span>
+
+<span class="sd">        qcodes 0.59 and later pass ``update`` as a string (``&quot;All&quot;``,</span>
+<span class="sd">        ``&quot;Only_invalid&quot;``, ``&quot;Never&quot;``) instead of ``True``/``None``/</span>
+<span class="sd">        ``False``, so ``&quot;All&quot;`` counts as ``True`` here.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="n">snap</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">snapshot_base</span><span class="p">(</span>
             <span class="n">update</span><span class="o">=</span><span class="n">update</span><span class="p">,</span> <span class="n">params_to_skip_update</span><span class="o">=</span><span class="n">params_to_skip_update</span>
         <span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">lock</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">locked</span> <span class="ow">and</span> <span class="n">update</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">True</span><span class="p">:</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">locked</span> <span class="ow">and</span> <span class="n">update</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">True</span><span class="p">,</span> <span class="s2">&quot;All&quot;</span><span class="p">):</span>
                 <span class="n">snap</span><span class="p">[</span><span class="s2">&quot;value&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_locked_target</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">()</span>
             <span class="n">snap</span><span class="p">[</span><span class="s2">&quot;lock&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">lock</span><span class="o">.</span><span class="n">target</span><span class="p">,</span> <span class="s2">&quot;locked&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">lock</span><span class="o">.</span><span class="n">locked</span><span class="p">}</span>
         <span class="k">return</span> <span class="n">snap</span></div>
@@ -2204,6 +2208,9 @@
                     <span class="n">propagated</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">full</span><span class="p">)</span>
                     <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">has_param</span><span class="p">(</span><span class="n">full</span><span class="p">):</span>
                         <span class="n">cast</span><span class="p">(</span><span class="n">Parameter</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">parameter</span><span class="p">(</span><span class="n">full</span><span class="p">))</span><span class="o">.</span><span class="n">unit</span> <span class="o">=</span> <span class="n">unit</span>
+        <span class="n">global_path</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;_globals.</span><span class="si">{</span><span class="n">type_name</span><span class="si">}</span><span class="s2">.</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">has_param</span><span class="p">(</span><span class="n">global_path</span><span class="p">):</span>
+            <span class="n">cast</span><span class="p">(</span><span class="n">Parameter</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">parameter</span><span class="p">(</span><span class="n">global_path</span><span class="p">))</span><span class="o">.</span><span class="n">unit</span> <span class="o">=</span> <span class="n">unit</span>
         <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">affected</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_broadcast_type_update</span><span class="p">(</span><span class="n">name</span><span class="p">)</span></div>
 
@@ -2602,6 +2609,24 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_broadcast_parameter_creation</span><span class="p">(</span><span class="n">global_path</span><span class="p">,</span> <span class="n">entry</span><span class="o">.</span><span class="n">default</span><span class="p">,</span> <span class="n">entry</span><span class="o">.</span><span class="n">unit</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">global_path</span>
 
+<div class="viewcode-block" id="ParameterManager.ensure_global_targets">
+<a class="viewcode-back" href="../../api/generated/instrumentserver.params.html#instrumentserver.params.ParameterManager.ensure_global_targets">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">ensure_global_targets</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Create the Globals parameter ``_globals.&lt;type&gt;.&lt;path&gt;`` of every</span>
+<span class="sd">        Type entry that has none yet, with the entry&#39;s default value and</span>
+<span class="sd">        unit, and return the created paths; the GUI calls it so every</span>
+<span class="sd">        entry has a global value to edit. Raises like</span>
+<span class="sd">        :meth:`_ensure_global_target`.&quot;&quot;&quot;</span>
+        <span class="n">created</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">type_name</span><span class="p">,</span> <span class="n">definition</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_types</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">definition</span><span class="o">.</span><span class="n">parameters</span><span class="p">:</span>
+                <span class="n">global_path</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;_globals.</span><span class="si">{</span><span class="n">type_name</span><span class="si">}</span><span class="s2">.</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">&quot;</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">has_param</span><span class="p">(</span><span class="n">global_path</span><span class="p">):</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_ensure_global_target</span><span class="p">(</span><span class="n">type_name</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
+                    <span class="n">created</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">global_path</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">created</span></div>
+
+
     <span class="c1"># ------------------------------------------------------------------</span>
     <span class="c1"># Type Locks (plan decision D17, task 3.2)</span>
     <span class="c1">#</span>
@@ -2980,12 +3005,26 @@
 <a class="viewcode-back" href="../../api/generated/instrumentserver.params.html#instrumentserver.params.ParameterManager.does_profile_exist">[docs]</a>
     <span class="nd">@classmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">does_profile_exist</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">profiles</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">target</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-        <span class="n">found</span> <span class="o">=</span> <span class="kc">False</span>
-        <span class="k">for</span> <span class="n">profile</span> <span class="ow">in</span> <span class="n">profiles</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">profile</span><span class="p">:</span>
-                <span class="n">found</span> <span class="o">=</span> <span class="kc">True</span>
-                <span class="k">break</span>
-        <span class="k">return</span> <span class="n">found</span></div>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;``True`` when ``target`` names one of ``profiles`` exactly.</span>
+
+<span class="sd">        ``target`` is a short profile name (``cooldown``) or a full file</span>
+<span class="sd">        name (``parameter_manager-cooldown.json``). The match is exact, so</span>
+<span class="sd">        ``pm`` does not match ``parameter_manager-tracking_pm.json``.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">cls</span><span class="o">.</span><span class="n">fullProfileName</span><span class="p">(</span><span class="n">target</span><span class="p">)</span> <span class="ow">in</span> <span class="n">profiles</span></div>
+
+
+<div class="viewcode-block" id="ParameterManager.get_selected_profile">
+<a class="viewcode-back" href="../../api/generated/instrumentserver.params.html#instrumentserver.params.ParameterManager.get_selected_profile">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_selected_profile</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;The short name of the profile this Parameter Manager is on</span>
+<span class="sd">        (``cooldown`` for ``parameter_manager-cooldown.json``).</span>
+
+<span class="sd">        A method rather than the ``selectedProfile`` attribute, so a GUI</span>
+<span class="sd">        holding a Proxy Instrument can read it: a Proxy forwards methods</span>
+<span class="sd">        and parameters, not plain attributes.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">cleanProfileName</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">selectedProfile</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="ParameterManager.refresh_profiles">
@@ -3632,26 +3671,93 @@
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">profiles</span></div>
 
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_check_profile_document</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">document</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Raise ``ValueError`` when ``document`` cannot be loaded into this</span>
+<span class="sd">        Parameter Manager; change nothing either way.</span>
+
+<span class="sd">        A version-2 document runs the full validation of</span>
+<span class="sd">        :meth:`fromParamDict` (schema, then</span>
+<span class="sd">        :meth:`_collect_v2_document_problems`, which refuses keys of</span>
+<span class="sd">        another Parameter Manager). A legacy flat map is schema-checked,</span>
+<span class="sd">        and refused when it is not empty and none of its keys belongs to</span>
+<span class="sd">        this Parameter Manager: the legacy reader would skip every key</span>
+<span class="sd">        and leave this Parameter Manager empty.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">document</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;a profile file must hold a JSON object&quot;</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="s2">&quot;version&quot;</span> <span class="ow">in</span> <span class="n">document</span><span class="p">:</span>
+            <span class="n">version</span> <span class="o">=</span> <span class="n">document</span><span class="p">[</span><span class="s2">&quot;version&quot;</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">version</span> <span class="o">!=</span> <span class="mi">2</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">&quot;unsupported Parameter Manager profile version: </span><span class="si">{</span><span class="n">version</span><span class="si">!r}</span><span class="s2">&quot;</span>
+                <span class="p">)</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">serialize</span><span class="o">.</span><span class="n">validateParameterManagerV2</span><span class="p">(</span><span class="n">document</span><span class="p">)</span>
+            <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">&quot;invalid version-2 Parameter Manager profile document: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">&quot;</span>
+                <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
+            <span class="n">problems</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_collect_v2_document_problems</span><span class="p">(</span><span class="n">document</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">problems</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="s2">&quot;invalid version-2 Parameter Manager profile document: &quot;</span>
+                    <span class="o">+</span> <span class="s2">&quot;; &quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">problems</span><span class="p">)</span>
+                <span class="p">)</span>
+            <span class="k">return</span>
+
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">serialize</span><span class="o">.</span><span class="n">validateParamDict</span><span class="p">(</span><span class="n">document</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;invalid legacy profile file: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
+        <span class="k">if</span> <span class="n">document</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">key</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;.&quot;</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">document</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">&quot;no parameter of the legacy profile file belongs to this &quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;Parameter Manager (&#39;</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">&#39;)&quot;</span>
+            <span class="p">)</span>
+
 <div class="viewcode-block" id="ParameterManager.switch_to_profile">
 <a class="viewcode-back" href="../../api/generated/instrumentserver.params.html#instrumentserver.params.ParameterManager.switch_to_profile">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">switch_to_profile</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">profile</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">        Switches to the passed profile (D20): the current profile is</span>
-<span class="sd">        saved first (the version-2 profile document :meth:`toFile`</span>
-<span class="sd">        writes), then every parameter, Type and Lock is cleared</span>
-<span class="sd">        (:meth:`_clear_all`), then the new profile is loaded</span>
+<span class="sd">        Switches to the passed profile (D20): the new profile&#39;s file is</span>
+<span class="sd">        read and checked first (:meth:`_check_profile_document`), then the</span>
+<span class="sd">        current profile is saved (the version-2 profile document</span>
+<span class="sd">        :meth:`toFile` writes), then every parameter, Type and Lock is</span>
+<span class="sd">        cleared (:meth:`_clear_all`), then the new profile is loaded</span>
 <span class="sd">        (:meth:`fromFile`, a legacy flat map or a version-2 document).</span>
+
 <span class="sd">        Raises ``ValueError`` — saving, clearing and loading nothing —</span>
-<span class="sd">        when the profile does not exist.</span>
+<span class="sd">        when the profile does not exist, cannot be read, or cannot be</span>
+<span class="sd">        loaded into this Parameter Manager (for example a profile of</span>
+<span class="sd">        another Parameter Manager in the same working directory). Should</span>
+<span class="sd">        the load still fail after the check, the state from before the</span>
+<span class="sd">        switch is restored and the error re-raised.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">does_profile_exist</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">profiles</span><span class="p">,</span> <span class="n">profile</span><span class="p">):</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Profile </span><span class="si">{</span><span class="n">profile</span><span class="si">}</span><span class="s2"> does not exist&quot;</span><span class="p">)</span>
 
+        <span class="n">path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">workingDirectory</span><span class="o">.</span><span class="n">joinpath</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">fullProfileName</span><span class="p">(</span><span class="n">profile</span><span class="p">))</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="s2">&quot;r&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+                <span class="n">document</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+        <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">)</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Profile </span><span class="si">{</span><span class="n">profile</span><span class="si">}</span><span class="s2"> cannot be read: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_check_profile_document</span><span class="p">(</span><span class="n">document</span><span class="p">)</span>
+
         <span class="bp">self</span><span class="o">.</span><span class="n">toFile</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">workingDirectory</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">selectedProfile</span><span class="p">)</span>
+        <span class="n">previousProfile</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">selectedProfile</span>
+        <span class="n">snapshot</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">toParamDict</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_clear_all</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">fromFile</span><span class="p">(</span>
-            <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">workingDirectory</span><span class="o">.</span><span class="n">joinpath</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">fullProfileName</span><span class="p">(</span><span class="n">profile</span><span class="p">)))</span>
-        <span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">fromFile</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">))</span>
+        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+            <span class="c1"># the check above should make this unreachable; never leave</span>
+            <span class="c1"># the Parameter Manager empty behind a failed load</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_clear_all</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">fromParamDict</span><span class="p">(</span><span class="n">snapshot</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">selectedProfile</span> <span class="o">=</span> <span class="n">previousProfile</span>
+            <span class="k">raise</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">selectedProfile</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">fullProfileName</span><span class="p">(</span><span class="n">profile</span><span class="p">)</span></div>
 </div>
 

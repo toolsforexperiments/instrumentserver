@@ -444,6 +444,7 @@
     <span class="n">List</span><span class="p">,</span>
     <span class="n">Mapping</span><span class="p">,</span>
     <span class="n">Optional</span><span class="p">,</span>
+    <span class="n">Tuple</span><span class="p">,</span>
     <span class="n">cast</span><span class="p">,</span>
 <span class="p">)</span>
 
@@ -453,7 +454,7 @@
     <span class="n">PMTypeBluePrint</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">..</span><span class="w"> </span><span class="kn">import</span> <span class="n">keepSmallHorizontally</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">..parameters</span><span class="w"> </span><span class="kn">import</span> <span class="n">ParameterWidget</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">..parameters</span><span class="w"> </span><span class="kn">import</span> <span class="n">ParameterWidget</span><span class="p">,</span> <span class="n">SetButton</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.logic</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">GUTTER_ROLE</span><span class="p">,</span>
     <span class="n">GUTTER_WIDTH</span><span class="p">,</span>
@@ -1075,17 +1076,18 @@
 <span class="c1"># ----------------- Types tab ----------------------------------------------------------</span>
 
 
-<span class="c1">#: Fixed pixel widths of the entries pane&#39;s unit, &quot;locked to&quot; and default</span>
-<span class="c1">#: columns (the mock&#39;s 60/200/252 trio).</span>
+<span class="c1">#: Pixel widths of the entries pane&#39;s unit, default, global and &quot;locked to</span>
+<span class="c1">#: global&quot; columns.</span>
 <span class="n">ENTRIES_UNIT_WIDTH</span> <span class="o">=</span> <span class="mi">60</span>
 <span class="n">ENTRIES_LOCK_WIDTH</span> <span class="o">=</span> <span class="mi">210</span>
-<span class="n">ENTRIES_DEFAULT_WIDTH</span> <span class="o">=</span> <span class="mi">250</span>
+<span class="n">ENTRIES_DEFAULT_WIDTH</span> <span class="o">=</span> <span class="mi">170</span>
+<span class="n">ENTRIES_GLOBAL_WIDTH</span> <span class="o">=</span> <span class="mi">140</span>
 
 <span class="c1">#: Fixed pixel widths of the instances pane&#39;s parameter-count, &quot;also&quot; and</span>
 <span class="c1">#: button columns (the mock&#39;s 150/160/110 trio).</span>
 <span class="n">INSTANCES_COUNT_WIDTH</span> <span class="o">=</span> <span class="mi">110</span>
 <span class="n">INSTANCES_ALSO_WIDTH</span> <span class="o">=</span> <span class="mi">160</span>
-<span class="n">INSTANCES_BUTTON_WIDTH</span> <span class="o">=</span> <span class="mi">80</span>
+<span class="n">INSTANCES_BUTTON_WIDTH</span> <span class="o">=</span> <span class="mi">110</span>
 
 
 <div class="viewcode-block" id="TypesPane">
@@ -1098,10 +1100,12 @@
 <span class="sd">    effective parameters, each row tinted with the Type&#39;s colour — and the</span>
 <span class="sd">    New type strip. Right, above: the entries of the selected Type as a</span>
 <span class="sd">    tree. Own entries carry an editable default (Return or the set button</span>
-<span class="sd">    commits), a Remove button and the Type Lock toggle in the &quot;locked to&quot;</span>
-<span class="sd">    column, with a re-target button and the Target&#39;s path while locked.</span>
-<span class="sd">    Entries from Nested Types render read-only with &quot;defined by &lt;type&gt;&quot;.</span>
-<span class="sd">    Submodule rows show ``type: &lt;t&gt;`` in the &quot;locked to&quot; column and, for</span>
+<span class="sd">    commits), a Remove button, the global value in the &quot;global&quot; column —</span>
+<span class="sd">    the Type Lock&#39;s Target, or the entry&#39;s Globals parameter while</span>
+<span class="sd">    unlocked (Return sets it) — and the Type Lock toggle in the &quot;locked</span>
+<span class="sd">    to global&quot; column, with the Target&#39;s path while locked. Entries from Nested Types render read-only with &quot;defined by</span>
+<span class="sd">    &lt;type&gt;&quot;. Submodule rows show ``type: &lt;t&gt;`` in the &quot;locked to global&quot;</span>
+<span class="sd">    column and, for</span>
 <span class="sd">    the selected Type&#39;s own Nested Types, a Remove button. Beneath the</span>
 <span class="sd">    tree run the &quot;Add to type&quot; and &quot;Nested type&quot; strips and a note line.</span>
 <span class="sd">    Right, below: the Instances of the selected Type — name, parameter</span>
@@ -1111,7 +1115,7 @@
 <span class="sd">    The pane never talks to the Server: every action is emitted as a</span>
 <span class="sd">    signal — ``addTypeRequested``, ``addEntryRequested``,</span>
 <span class="sd">    ``removeEntryRequested``, ``setDefaultRequested``,</span>
-<span class="sd">    ``toggleTypeLockRequested``, ``retargetTypeLockRequested``,</span>
+<span class="sd">    ``toggleTypeLockRequested``,</span>
 <span class="sd">    ``addNestedRequested``, ``removeNestedRequested``,</span>
 <span class="sd">    ``addInstanceRequested`` and ``showInstanceRequested`` — and</span>
 <span class="sd">    :class:`.ParameterManagerGui`, which owns the pane, performs it and</span>
@@ -1122,6 +1126,11 @@
     <span class="c1">#: Emitted when the user presses the New type strip&#39;s Add button;</span>
     <span class="c1">#: the name is trimmed and not empty.</span>
     <span class="n">addTypeRequested</span> <span class="o">=</span> <span class="n">QtCore</span><span class="o">.</span><span class="n">Signal</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span>
+
+    <span class="c1">#: Signal(str)</span>
+    <span class="c1">#: Emitted when the user presses the Remove type button: the selected</span>
+    <span class="c1">#: Type&#39;s name.</span>
+    <span class="n">removeTypeRequested</span> <span class="o">=</span> <span class="n">QtCore</span><span class="o">.</span><span class="n">Signal</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span>
 
     <span class="c1">#: Signal(str)</span>
     <span class="c1">#: Emitted when the selected Type changes (a row click, or a rebuild</span>
@@ -1144,16 +1153,21 @@
     <span class="c1">#: the editor&#39;s text.</span>
     <span class="n">setDefaultRequested</span> <span class="o">=</span> <span class="n">QtCore</span><span class="o">.</span><span class="n">Signal</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span>
 
+    <span class="c1">#: Signal(str, str, str)</span>
+    <span class="c1">#: Emitted when the user commits an own entry&#39;s unit editor (Return):</span>
+    <span class="c1">#: the Type&#39;s name, the entry path and the editor&#39;s text.</span>
+    <span class="n">setUnitRequested</span> <span class="o">=</span> <span class="n">QtCore</span><span class="o">.</span><span class="n">Signal</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span>
+
+    <span class="c1">#: Signal(str, str)</span>
+    <span class="c1">#: Emitted when the user commits a locked entry&#39;s global value editor</span>
+    <span class="c1">#: (Return): the Target&#39;s path and the editor&#39;s text.</span>
+    <span class="n">setGlobalRequested</span> <span class="o">=</span> <span class="n">QtCore</span><span class="o">.</span><span class="n">Signal</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span>
+
     <span class="c1">#: Signal(str, str)</span>
     <span class="c1">#: Emitted when the user presses a Type Lock toggle: the Type&#39;s name</span>
     <span class="c1">#: and the entry path. The GUI locks or unlocks from the entry&#39;s</span>
     <span class="c1">#: stored Target.</span>
     <span class="n">toggleTypeLockRequested</span> <span class="o">=</span> <span class="n">QtCore</span><span class="o">.</span><span class="n">Signal</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span>
-
-    <span class="c1">#: Signal(str, str)</span>
-    <span class="c1">#: Emitted when the user presses a locked entry&#39;s re-target button:</span>
-    <span class="c1">#: the Type&#39;s name and the entry path.</span>
-    <span class="n">retargetTypeLockRequested</span> <span class="o">=</span> <span class="n">QtCore</span><span class="o">.</span><span class="n">Signal</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span>
 
     <span class="c1">#: Signal(str, str, str)</span>
     <span class="c1">#: Emitted when the user presses &quot;Add nested type&quot;: the Type&#39;s name,</span>
@@ -1175,6 +1189,11 @@
     <span class="c1">#: Type&#39;s name and the Instance&#39;s name.</span>
     <span class="n">showInstanceRequested</span> <span class="o">=</span> <span class="n">QtCore</span><span class="o">.</span><span class="n">Signal</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span>
 
+    <span class="c1">#: Signal(str)</span>
+    <span class="c1">#: Emitted when the user presses an instance row&#39;s delete button: the</span>
+    <span class="c1">#: Instance&#39;s name.</span>
+    <span class="n">removeInstanceRequested</span> <span class="o">=</span> <span class="n">QtCore</span><span class="o">.</span><span class="n">Signal</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span>
+
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">instrument_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">parent</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">QtWidgets</span><span class="o">.</span><span class="n">QWidget</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -1192,6 +1211,15 @@
         <span class="c1"># buttons of the instance rows, keyed by instance path</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">entryWidgets</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">showButtons</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">QtWidgets</span><span class="o">.</span><span class="n">QPushButton</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="c1"># the global values, keyed by Target path (set by the GUI before a</span>
+        <span class="c1"># rebuild); the (editor, set button) pairs showing them; and the</span>
+        <span class="c1"># edited texts not committed yet, which survive rebuilds and</span>
+        <span class="c1"># incoming values</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">globalValues</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">globalEditors</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">QtWidgets</span><span class="o">.</span><span class="n">QLineEdit</span><span class="p">,</span> <span class="n">SetButton</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">pendingGlobals</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="c1"># the same for the default editors, keyed by (Type, entry path)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">pendingDefaults</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
 
         <span class="n">layout</span> <span class="o">=</span> <span class="n">QtWidgets</span><span class="o">.</span><span class="n">QVBoxLayout</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
         <span class="n">layout</span><span class="o">.</span><span class="n">setContentsMargins</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
@@ -1231,6 +1259,16 @@
         <span class="n">keepSmallHorizontally</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">addTypeButton</span><span class="p">)</span>
         <span class="n">typeStrip</span><span class="o">.</span><span class="n">addWidget</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">newTypeEdit</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
         <span class="n">typeStrip</span><span class="o">.</span><span class="n">addWidget</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">addTypeButton</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">removeTypeButton</span> <span class="o">=</span> <span class="n">QtWidgets</span><span class="o">.</span><span class="n">QPushButton</span><span class="p">(</span>
+            <span class="n">QtGui</span><span class="o">.</span><span class="n">QIcon</span><span class="p">(</span><span class="s2">&quot;:/icons/delete.svg&quot;</span><span class="p">),</span> <span class="s2">&quot; Remove&quot;</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">removeTypeButton</span><span class="o">.</span><span class="n">setStyleSheet</span><span class="p">(</span><span class="s2">&quot;QPushButton { background-color: salmon }&quot;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">removeTypeButton</span><span class="o">.</span><span class="n">setToolTip</span><span class="p">(</span>
+            <span class="s2">&quot;remove the selected Type — the Instances keep their parameters&quot;</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">removeTypeButton</span><span class="o">.</span><span class="n">setVisible</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+        <span class="n">keepSmallHorizontally</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">removeTypeButton</span><span class="p">)</span>
+        <span class="n">typeStrip</span><span class="o">.</span><span class="n">addWidget</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">removeTypeButton</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">typeNote</span> <span class="o">=</span> <span class="n">QtWidgets</span><span class="o">.</span><span class="n">QLabel</span><span class="p">(</span><span class="n">typeListPane</span><span class="p">)</span>
 
         <span class="n">typeListLayout</span><span class="o">.</span><span class="n">addWidget</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">typeList</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
@@ -1245,9 +1283,9 @@
         <span class="n">entriesLayout</span><span class="o">.</span><span class="n">setContentsMargins</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">entriesLabel</span> <span class="o">=</span> <span class="n">QtWidgets</span><span class="o">.</span><span class="n">QLabel</span><span class="p">(</span><span class="n">entriesPane</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">entriesModel</span> <span class="o">=</span> <span class="n">QtGui</span><span class="o">.</span><span class="n">QStandardItemModel</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">entriesModel</span> <span class="o">=</span> <span class="n">QtGui</span><span class="o">.</span><span class="n">QStandardItemModel</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">entriesModel</span><span class="o">.</span><span class="n">setHorizontalHeaderLabels</span><span class="p">(</span>
-            <span class="p">[</span><span class="s2">&quot;parameter&quot;</span><span class="p">,</span> <span class="s2">&quot;unit&quot;</span><span class="p">,</span> <span class="s2">&quot;locked to&quot;</span><span class="p">,</span> <span class="s2">&quot;default&quot;</span><span class="p">]</span>
+            <span class="p">[</span><span class="s2">&quot;parameter&quot;</span><span class="p">,</span> <span class="s2">&quot;unit&quot;</span><span class="p">,</span> <span class="s2">&quot;default&quot;</span><span class="p">,</span> <span class="s2">&quot;global&quot;</span><span class="p">,</span> <span class="s2">&quot;locked to global&quot;</span><span class="p">]</span>
         <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">entriesView</span> <span class="o">=</span> <span class="n">QtWidgets</span><span class="o">.</span><span class="n">QTreeView</span><span class="p">(</span><span class="n">entriesPane</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">entriesView</span><span class="o">.</span><span class="n">setModel</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">entriesModel</span><span class="p">)</span>
@@ -1260,8 +1298,9 @@
         <span class="n">entriesHeader</span><span class="o">.</span><span class="n">setSectionResizeMode</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">QtWidgets</span><span class="o">.</span><span class="n">QHeaderView</span><span class="o">.</span><span class="n">ResizeMode</span><span class="o">.</span><span class="n">Stretch</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">column</span><span class="p">,</span> <span class="n">width</span> <span class="ow">in</span> <span class="p">(</span>
             <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">ENTRIES_UNIT_WIDTH</span><span class="p">),</span>
-            <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="n">ENTRIES_LOCK_WIDTH</span><span class="p">),</span>
-            <span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="n">ENTRIES_DEFAULT_WIDTH</span><span class="p">),</span>
+            <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="n">ENTRIES_DEFAULT_WIDTH</span><span class="p">),</span>
+            <span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="n">ENTRIES_GLOBAL_WIDTH</span><span class="p">),</span>
+            <span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="n">ENTRIES_LOCK_WIDTH</span><span class="p">),</span>
         <span class="p">):</span>
             <span class="n">entriesHeader</span><span class="o">.</span><span class="n">setSectionResizeMode</span><span class="p">(</span>
                 <span class="n">column</span><span class="p">,</span> <span class="n">QtWidgets</span><span class="o">.</span><span class="n">QHeaderView</span><span class="o">.</span><span class="n">ResizeMode</span><span class="o">.</span><span class="n">Interactive</span>
@@ -1373,6 +1412,9 @@
 
         <span class="bp">self</span><span class="o">.</span><span class="n">addTypeButton</span><span class="o">.</span><span class="n">clicked</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_request_add_type</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">newTypeEdit</span><span class="o">.</span><span class="n">returnPressed</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">addTypeButton</span><span class="o">.</span><span class="n">click</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">removeTypeButton</span><span class="o">.</span><span class="n">clicked</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span>
+            <span class="k">lambda</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">removeTypeRequested</span><span class="o">.</span><span class="n">emit</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">selectedType</span><span class="p">)</span>
+        <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">addEntryButton</span><span class="o">.</span><span class="n">clicked</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_request_add_entry</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">edit</span> <span class="ow">in</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">entryNameEdit</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">entryDefaultEdit</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">entryUnitEdit</span><span class="p">):</span>
             <span class="n">edit</span><span class="o">.</span><span class="n">returnPressed</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">addEntryButton</span><span class="o">.</span><span class="n">click</span><span class="p">)</span>
@@ -1470,6 +1512,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">instancesLabel</span><span class="o">.</span><span class="n">setText</span><span class="p">(</span>
             <span class="sa">f</span><span class="s2">&quot;instances of </span><span class="si">{</span><span class="n">selected</span><span class="si">}</span><span class="s2">&quot;</span> <span class="k">if</span> <span class="n">has_type</span> <span class="k">else</span> <span class="s2">&quot;instances&quot;</span>
         <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">removeTypeButton</span><span class="o">.</span><span class="n">setVisible</span><span class="p">(</span><span class="n">has_type</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">addEntryButton</span><span class="o">.</span><span class="n">setEnabled</span><span class="p">(</span><span class="n">has_type</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">addNestedButton</span><span class="o">.</span><span class="n">setEnabled</span><span class="p">(</span><span class="n">has_type</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">addInstanceButton</span><span class="o">.</span><span class="n">setEnabled</span><span class="p">(</span><span class="n">has_type</span><span class="p">)</span>
@@ -1529,6 +1572,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_clear_index_widgets</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">entriesModel</span><span class="o">.</span><span class="n">removeRows</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">entriesModel</span><span class="o">.</span><span class="n">rowCount</span><span class="p">())</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">entryWidgets</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">globalEditors</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="n">blueprint</span> <span class="o">=</span> <span class="n">types</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">selected</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">selected</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">blueprint</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">entriesView</span><span class="o">.</span><span class="n">expandAll</span><span class="p">()</span>
@@ -1548,17 +1592,25 @@
             <span class="n">unit_item</span> <span class="o">=</span> <span class="n">QtGui</span><span class="o">.</span><span class="n">QStandardItem</span><span class="p">(</span><span class="s2">&quot;&quot;</span> <span class="k">if</span> <span class="n">row</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">&quot;submodule&quot;</span> <span class="k">else</span> <span class="n">row</span><span class="o">.</span><span class="n">unit</span><span class="p">)</span>
             <span class="n">lock_item</span> <span class="o">=</span> <span class="n">QtGui</span><span class="o">.</span><span class="n">QStandardItem</span><span class="p">()</span>
             <span class="n">default_item</span> <span class="o">=</span> <span class="n">QtGui</span><span class="o">.</span><span class="n">QStandardItem</span><span class="p">()</span>
-            <span class="n">parent_item</span><span class="o">.</span><span class="n">appendRow</span><span class="p">([</span><span class="n">name_item</span><span class="p">,</span> <span class="n">unit_item</span><span class="p">,</span> <span class="n">lock_item</span><span class="p">,</span> <span class="n">default_item</span><span class="p">])</span>
+            <span class="n">global_item</span> <span class="o">=</span> <span class="n">QtGui</span><span class="o">.</span><span class="n">QStandardItem</span><span class="p">()</span>
+            <span class="n">parent_item</span><span class="o">.</span><span class="n">appendRow</span><span class="p">(</span>
+                <span class="p">[</span><span class="n">name_item</span><span class="p">,</span> <span class="n">unit_item</span><span class="p">,</span> <span class="n">default_item</span><span class="p">,</span> <span class="n">global_item</span><span class="p">,</span> <span class="n">lock_item</span><span class="p">]</span>
+            <span class="p">)</span>
             <span class="n">items_by_path</span><span class="p">[</span><span class="n">path</span><span class="p">]</span> <span class="o">=</span> <span class="n">name_item</span>
             <span class="k">if</span> <span class="n">colours</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="p">(</span><span class="n">name_item</span><span class="p">,</span> <span class="n">unit_item</span><span class="p">,</span> <span class="n">lock_item</span><span class="p">,</span> <span class="n">default_item</span><span class="p">):</span>
+                <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="p">(</span>
+                    <span class="n">name_item</span><span class="p">,</span>
+                    <span class="n">unit_item</span><span class="p">,</span>
+                    <span class="n">default_item</span><span class="p">,</span>
+                    <span class="n">global_item</span><span class="p">,</span>
+                    <span class="n">lock_item</span><span class="p">,</span>
+                <span class="p">):</span>
                     <span class="n">item</span><span class="o">.</span><span class="n">setData</span><span class="p">(</span><span class="n">colours</span><span class="p">[</span><span class="s2">&quot;tint&quot;</span><span class="p">],</span> <span class="n">QtCore</span><span class="o">.</span><span class="n">Qt</span><span class="o">.</span><span class="n">ItemDataRole</span><span class="o">.</span><span class="n">BackgroundRole</span><span class="p">)</span>
             <span class="n">entry</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
                 <span class="s2">&quot;editor&quot;</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
                 <span class="s2">&quot;set&quot;</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
                 <span class="s2">&quot;remove&quot;</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
                 <span class="s2">&quot;toggle&quot;</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-                <span class="s2">&quot;retarget&quot;</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
                 <span class="s2">&quot;targetLabel&quot;</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
                 <span class="s2">&quot;definedBy&quot;</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
                 <span class="s2">&quot;removeNested&quot;</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
@@ -1570,6 +1622,65 @@
                 <span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_build_entry_row</span><span class="p">(</span><span class="n">selected</span><span class="p">,</span> <span class="n">row</span><span class="p">,</span> <span class="n">lock_item</span><span class="p">,</span> <span class="n">default_item</span><span class="p">,</span> <span class="n">entry</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">row</span><span class="o">.</span><span class="n">own</span><span class="p">:</span>
+                    <span class="c1"># the editable unit: Return commits it</span>
+                    <span class="n">unit_editor</span> <span class="o">=</span> <span class="n">QtWidgets</span><span class="o">.</span><span class="n">QLineEdit</span><span class="p">(</span>
+                        <span class="n">row</span><span class="o">.</span><span class="n">unit</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">entriesView</span><span class="o">.</span><span class="n">viewport</span><span class="p">()</span>
+                    <span class="p">)</span>
+                    <span class="n">unit_editor</span><span class="o">.</span><span class="n">returnPressed</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span>
+                        <span class="k">lambda</span> <span class="n">path</span><span class="o">=</span><span class="n">path</span><span class="p">,</span> <span class="n">unit_editor</span><span class="o">=</span><span class="n">unit_editor</span><span class="p">:</span> <span class="p">(</span>
+                            <span class="bp">self</span><span class="o">.</span><span class="n">setUnitRequested</span><span class="o">.</span><span class="n">emit</span><span class="p">(</span>
+                                <span class="n">selected</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">unit_editor</span><span class="o">.</span><span class="n">text</span><span class="p">()</span>
+                            <span class="p">)</span>
+                        <span class="p">)</span>
+                    <span class="p">)</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">entriesView</span><span class="o">.</span><span class="n">setIndexWidget</span><span class="p">(</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">entriesModel</span><span class="o">.</span><span class="n">indexFromItem</span><span class="p">(</span><span class="n">unit_item</span><span class="p">),</span> <span class="n">unit_editor</span>
+                    <span class="p">)</span>
+                <span class="k">if</span> <span class="n">row</span><span class="o">.</span><span class="n">own</span><span class="p">:</span>
+                    <span class="c1"># the value every locked Instance follows: the Type</span>
+                    <span class="c1"># Lock&#39;s Target, or the entry&#39;s Globals parameter while</span>
+                    <span class="c1"># unlocked. Like a parameter row: an edit turns the set</span>
+                    <span class="c1"># button orange, and Return or the button sets it</span>
+                    <span class="n">target</span> <span class="o">=</span> <span class="n">row</span><span class="o">.</span><span class="n">target</span> <span class="ow">or</span> <span class="sa">f</span><span class="s2">&quot;_globals.</span><span class="si">{</span><span class="n">selected</span><span class="si">}</span><span class="s2">.</span><span class="si">{</span><span class="n">row</span><span class="o">.</span><span class="n">path</span><span class="si">}</span><span class="s2">&quot;</span>
+                    <span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">globalValues</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">target</span><span class="p">)</span>
+                    <span class="n">global_cell</span> <span class="o">=</span> <span class="n">QtWidgets</span><span class="o">.</span><span class="n">QWidget</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">entriesView</span><span class="o">.</span><span class="n">viewport</span><span class="p">())</span>
+                    <span class="n">global_layout</span> <span class="o">=</span> <span class="n">QtWidgets</span><span class="o">.</span><span class="n">QHBoxLayout</span><span class="p">(</span><span class="n">global_cell</span><span class="p">)</span>
+                    <span class="n">global_layout</span><span class="o">.</span><span class="n">setContentsMargins</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+                    <span class="n">global_editor</span> <span class="o">=</span> <span class="n">QtWidgets</span><span class="o">.</span><span class="n">QLineEdit</span><span class="p">(</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">pendingGlobals</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+                            <span class="n">target</span><span class="p">,</span> <span class="s2">&quot;&quot;</span> <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">str</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+                        <span class="p">),</span>
+                        <span class="n">global_cell</span><span class="p">,</span>
+                    <span class="p">)</span>
+                    <span class="n">global_editor</span><span class="o">.</span><span class="n">setToolTip</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;the value of </span><span class="si">{</span><span class="n">target</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                    <span class="n">global_set</span> <span class="o">=</span> <span class="n">SetButton</span><span class="p">(</span>
+                        <span class="n">QtGui</span><span class="o">.</span><span class="n">QIcon</span><span class="p">(</span><span class="s2">&quot;:/icons/set.svg&quot;</span><span class="p">),</span> <span class="s2">&quot;&quot;</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="n">global_cell</span>
+                    <span class="p">)</span>
+                    <span class="n">keepSmallHorizontally</span><span class="p">(</span><span class="n">global_set</span><span class="p">)</span>
+                    <span class="n">global_set</span><span class="o">.</span><span class="n">setPending</span><span class="p">(</span><span class="n">target</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">pendingGlobals</span><span class="p">)</span>
+                    <span class="n">global_editor</span><span class="o">.</span><span class="n">textEdited</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span>
+                        <span class="k">lambda</span> <span class="n">text</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="n">target</span><span class="p">,</span> <span class="n">global_set</span><span class="o">=</span><span class="n">global_set</span><span class="p">:</span> <span class="p">(</span>
+                            <span class="bp">self</span><span class="o">.</span><span class="n">_on_edited</span><span class="p">(</span>
+                                <span class="bp">self</span><span class="o">.</span><span class="n">pendingGlobals</span><span class="p">,</span> <span class="n">target</span><span class="p">,</span> <span class="n">text</span><span class="p">,</span> <span class="n">global_set</span>
+                            <span class="p">)</span>
+                        <span class="p">)</span>
+                    <span class="p">)</span>
+
+                    <span class="k">def</span><span class="w"> </span><span class="nf">commit</span><span class="p">(</span>
+                        <span class="n">target</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">target</span><span class="p">,</span>
+                        <span class="n">global_editor</span><span class="p">:</span> <span class="n">QtWidgets</span><span class="o">.</span><span class="n">QLineEdit</span> <span class="o">=</span> <span class="n">global_editor</span><span class="p">,</span>
+                    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">setGlobalRequested</span><span class="o">.</span><span class="n">emit</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">global_editor</span><span class="o">.</span><span class="n">text</span><span class="p">())</span>
+
+                    <span class="n">global_editor</span><span class="o">.</span><span class="n">returnPressed</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">commit</span><span class="p">)</span>
+                    <span class="n">global_set</span><span class="o">.</span><span class="n">pressed</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">commit</span><span class="p">)</span>
+                    <span class="n">global_layout</span><span class="o">.</span><span class="n">addWidget</span><span class="p">(</span><span class="n">global_editor</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+                    <span class="n">global_layout</span><span class="o">.</span><span class="n">addWidget</span><span class="p">(</span><span class="n">global_set</span><span class="p">)</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">entriesView</span><span class="o">.</span><span class="n">setIndexWidget</span><span class="p">(</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">entriesModel</span><span class="o">.</span><span class="n">indexFromItem</span><span class="p">(</span><span class="n">global_item</span><span class="p">),</span> <span class="n">global_cell</span>
+                    <span class="p">)</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">globalEditors</span><span class="p">[</span><span class="n">target</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">global_editor</span><span class="p">,</span> <span class="n">global_set</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">entriesView</span><span class="o">.</span><span class="n">expandAll</span><span class="p">()</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_build_submodule_row</span><span class="p">(</span>
@@ -1628,7 +1739,7 @@
         <span class="n">entry</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="c1"># the &quot;locked to&quot; column: the Type Lock toggle, and while the entry</span>
-        <span class="c1"># is locked the re-target button and the Target&#39;s relative path</span>
+        <span class="c1"># is locked the Target&#39;s relative path</span>
         <span class="n">locked</span> <span class="o">=</span> <span class="n">row</span><span class="o">.</span><span class="n">target</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
         <span class="n">lock_container</span> <span class="o">=</span> <span class="n">QtWidgets</span><span class="o">.</span><span class="n">QWidget</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">entriesView</span><span class="o">.</span><span class="n">viewport</span><span class="p">())</span>
         <span class="n">lock_layout</span> <span class="o">=</span> <span class="n">QtWidgets</span><span class="o">.</span><span class="n">QHBoxLayout</span><span class="p">(</span><span class="n">lock_container</span><span class="p">)</span>
@@ -1652,21 +1763,6 @@
         <span class="n">lock_layout</span><span class="o">.</span><span class="n">addWidget</span><span class="p">(</span><span class="n">toggle</span><span class="p">)</span>
         <span class="n">entry</span><span class="p">[</span><span class="s2">&quot;toggle&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">toggle</span>
         <span class="k">if</span> <span class="n">locked</span><span class="p">:</span>
-            <span class="n">retarget</span> <span class="o">=</span> <span class="n">QtWidgets</span><span class="o">.</span><span class="n">QPushButton</span><span class="p">(</span>
-                <span class="n">QtGui</span><span class="o">.</span><span class="n">QIcon</span><span class="p">(</span><span class="s2">&quot;:/icons/set.svg&quot;</span><span class="p">),</span> <span class="s2">&quot;&quot;</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="n">lock_container</span>
-            <span class="p">)</span>
-            <span class="n">retarget</span><span class="o">.</span><span class="n">setToolTip</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">&quot;lock every Instance of </span><span class="si">{</span><span class="n">selected</span><span class="si">}</span><span class="s2"> to another Target — &quot;</span>
-                <span class="s2">&quot;pick one in the parameter tree&quot;</span>
-            <span class="p">)</span>
-            <span class="n">keepSmallHorizontally</span><span class="p">(</span><span class="n">retarget</span><span class="p">)</span>
-            <span class="n">retarget</span><span class="o">.</span><span class="n">pressed</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span>
-                <span class="k">lambda</span> <span class="n">type_name</span><span class="o">=</span><span class="n">selected</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">row</span><span class="o">.</span><span class="n">path</span><span class="p">:</span> <span class="p">(</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">retargetTypeLockRequested</span><span class="o">.</span><span class="n">emit</span><span class="p">(</span><span class="n">type_name</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
-                <span class="p">)</span>
-            <span class="p">)</span>
-            <span class="n">lock_layout</span><span class="o">.</span><span class="n">addWidget</span><span class="p">(</span><span class="n">retarget</span><span class="p">)</span>
-            <span class="n">entry</span><span class="p">[</span><span class="s2">&quot;retarget&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">retarget</span>
             <span class="n">target_label</span> <span class="o">=</span> <span class="n">QtWidgets</span><span class="o">.</span><span class="n">QLabel</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">target</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="n">lock_container</span><span class="p">)</span>
             <span class="n">target_label</span><span class="o">.</span><span class="n">setToolTip</span><span class="p">(</span>
                 <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">row</span><span class="o">.</span><span class="n">target</span><span class="si">}</span><span class="s2"> — followed by every Instance of </span><span class="si">{</span><span class="n">selected</span><span class="si">}</span><span class="s2">&quot;</span>
@@ -1678,17 +1774,27 @@
         <span class="p">)</span>
 
         <span class="c1"># the default column: the editable default with its set button and</span>
-        <span class="c1"># the entry&#39;s Remove button</span>
+        <span class="c1"># the entry&#39;s Remove button; like a parameter row, an edit turns the</span>
+        <span class="c1"># set button orange until Return or the button sets it</span>
         <span class="n">editor_container</span> <span class="o">=</span> <span class="n">QtWidgets</span><span class="o">.</span><span class="n">QWidget</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">entriesView</span><span class="o">.</span><span class="n">viewport</span><span class="p">())</span>
         <span class="n">editor_layout</span> <span class="o">=</span> <span class="n">QtWidgets</span><span class="o">.</span><span class="n">QHBoxLayout</span><span class="p">(</span><span class="n">editor_container</span><span class="p">)</span>
         <span class="n">editor_layout</span><span class="o">.</span><span class="n">setContentsMargins</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
         <span class="n">editor</span> <span class="o">=</span> <span class="n">QtWidgets</span><span class="o">.</span><span class="n">QLineEdit</span><span class="p">(</span><span class="n">editor_container</span><span class="p">)</span>
-        <span class="n">editor</span><span class="o">.</span><span class="n">setText</span><span class="p">(</span><span class="s2">&quot;&quot;</span> <span class="k">if</span> <span class="n">row</span><span class="o">.</span><span class="n">default</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">str</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">default</span><span class="p">))</span>
+        <span class="n">key</span> <span class="o">=</span> <span class="p">(</span><span class="n">selected</span><span class="p">,</span> <span class="n">row</span><span class="o">.</span><span class="n">path</span><span class="p">)</span>
+        <span class="n">editor</span><span class="o">.</span><span class="n">setText</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">pendingDefaults</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+                <span class="n">key</span><span class="p">,</span> <span class="s2">&quot;&quot;</span> <span class="k">if</span> <span class="n">row</span><span class="o">.</span><span class="n">default</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">str</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">default</span><span class="p">)</span>
+            <span class="p">)</span>
+        <span class="p">)</span>
         <span class="n">editor</span><span class="o">.</span><span class="n">setPlaceholderText</span><span class="p">(</span><span class="s2">&quot;no default&quot;</span><span class="p">)</span>
-        <span class="n">set_button</span> <span class="o">=</span> <span class="n">QtWidgets</span><span class="o">.</span><span class="n">QPushButton</span><span class="p">(</span>
+        <span class="n">set_button</span> <span class="o">=</span> <span class="n">SetButton</span><span class="p">(</span>
             <span class="n">QtGui</span><span class="o">.</span><span class="n">QIcon</span><span class="p">(</span><span class="s2">&quot;:/icons/set.svg&quot;</span><span class="p">),</span> <span class="s2">&quot;&quot;</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="n">editor_container</span>
         <span class="p">)</span>
         <span class="n">keepSmallHorizontally</span><span class="p">(</span><span class="n">set_button</span><span class="p">)</span>
+        <span class="n">set_button</span><span class="o">.</span><span class="n">setPending</span><span class="p">(</span><span class="n">key</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">pendingDefaults</span><span class="p">)</span>
+        <span class="n">editor</span><span class="o">.</span><span class="n">textEdited</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span>
+            <span class="k">lambda</span> <span class="n">text</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_on_edited</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">pendingDefaults</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">text</span><span class="p">,</span> <span class="n">set_button</span><span class="p">)</span>
+        <span class="p">)</span>
         <span class="n">set_button</span><span class="o">.</span><span class="n">pressed</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span>
             <span class="k">lambda</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">setDefaultRequested</span><span class="o">.</span><span class="n">emit</span><span class="p">(</span><span class="n">selected</span><span class="p">,</span> <span class="n">row</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="n">editor</span><span class="o">.</span><span class="n">text</span><span class="p">())</span>
         <span class="p">)</span>
@@ -1770,15 +1876,29 @@
             <span class="k">if</span> <span class="n">colours</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="p">(</span><span class="n">name_item</span><span class="p">,</span> <span class="n">count_item</span><span class="p">,</span> <span class="n">also_item</span><span class="p">,</span> <span class="n">button_item</span><span class="p">):</span>
                     <span class="n">item</span><span class="o">.</span><span class="n">setData</span><span class="p">(</span><span class="n">colours</span><span class="p">[</span><span class="s2">&quot;tint&quot;</span><span class="p">],</span> <span class="n">QtCore</span><span class="o">.</span><span class="n">Qt</span><span class="o">.</span><span class="n">ItemDataRole</span><span class="o">.</span><span class="n">BackgroundRole</span><span class="p">)</span>
-            <span class="n">show</span> <span class="o">=</span> <span class="n">QtWidgets</span><span class="o">.</span><span class="n">QPushButton</span><span class="p">(</span><span class="s2">&quot;Show&quot;</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">instancesView</span><span class="o">.</span><span class="n">viewport</span><span class="p">())</span>
+            <span class="n">buttons</span> <span class="o">=</span> <span class="n">QtWidgets</span><span class="o">.</span><span class="n">QWidget</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">instancesView</span><span class="o">.</span><span class="n">viewport</span><span class="p">())</span>
+            <span class="n">buttons_layout</span> <span class="o">=</span> <span class="n">QtWidgets</span><span class="o">.</span><span class="n">QHBoxLayout</span><span class="p">(</span><span class="n">buttons</span><span class="p">)</span>
+            <span class="n">buttons_layout</span><span class="o">.</span><span class="n">setContentsMargins</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+            <span class="n">show</span> <span class="o">=</span> <span class="n">QtWidgets</span><span class="o">.</span><span class="n">QPushButton</span><span class="p">(</span><span class="s2">&quot;Show&quot;</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="n">buttons</span><span class="p">)</span>
             <span class="n">show</span><span class="o">.</span><span class="n">setToolTip</span><span class="p">(</span><span class="s2">&quot;show in the parameter tree&quot;</span><span class="p">)</span>
             <span class="n">show</span><span class="o">.</span><span class="n">pressed</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span>
                 <span class="k">lambda</span> <span class="n">type_name</span><span class="o">=</span><span class="n">selected</span><span class="p">,</span> <span class="n">node</span><span class="o">=</span><span class="n">instance</span><span class="p">:</span> <span class="p">(</span>
                     <span class="bp">self</span><span class="o">.</span><span class="n">showInstanceRequested</span><span class="o">.</span><span class="n">emit</span><span class="p">(</span><span class="n">type_name</span><span class="p">,</span> <span class="n">node</span><span class="p">)</span>
                 <span class="p">)</span>
             <span class="p">)</span>
+            <span class="n">remove</span> <span class="o">=</span> <span class="n">QtWidgets</span><span class="o">.</span><span class="n">QPushButton</span><span class="p">(</span>
+                <span class="n">QtGui</span><span class="o">.</span><span class="n">QIcon</span><span class="p">(</span><span class="s2">&quot;:/icons/delete.svg&quot;</span><span class="p">),</span> <span class="s2">&quot;&quot;</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="n">buttons</span>
+            <span class="p">)</span>
+            <span class="n">remove</span><span class="o">.</span><span class="n">setStyleSheet</span><span class="p">(</span><span class="s2">&quot;QPushButton { background-color: salmon }&quot;</span><span class="p">)</span>
+            <span class="n">remove</span><span class="o">.</span><span class="n">setToolTip</span><span class="p">(</span><span class="s2">&quot;delete the Instance and all its parameters&quot;</span><span class="p">)</span>
+            <span class="n">keepSmallHorizontally</span><span class="p">(</span><span class="n">remove</span><span class="p">)</span>
+            <span class="n">remove</span><span class="o">.</span><span class="n">pressed</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span>
+                <span class="k">lambda</span> <span class="n">node</span><span class="o">=</span><span class="n">instance</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">removeInstanceRequested</span><span class="o">.</span><span class="n">emit</span><span class="p">(</span><span class="n">node</span><span class="p">)</span>
+            <span class="p">)</span>
+            <span class="n">buttons_layout</span><span class="o">.</span><span class="n">addWidget</span><span class="p">(</span><span class="n">show</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+            <span class="n">buttons_layout</span><span class="o">.</span><span class="n">addWidget</span><span class="p">(</span><span class="n">remove</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">instancesView</span><span class="o">.</span><span class="n">setIndexWidget</span><span class="p">(</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">instancesModel</span><span class="o">.</span><span class="n">indexFromItem</span><span class="p">(</span><span class="n">button_item</span><span class="p">),</span> <span class="n">show</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">instancesModel</span><span class="o">.</span><span class="n">indexFromItem</span><span class="p">(</span><span class="n">button_item</span><span class="p">),</span> <span class="n">buttons</span>
             <span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">showButtons</span><span class="p">[</span><span class="n">instance</span><span class="p">]</span> <span class="o">=</span> <span class="n">show</span>
 
@@ -1886,6 +2006,43 @@
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Show an action error in red on the entries pane&#39;s note.&quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">entriesNote</span><span class="o">.</span><span class="n">setStyleSheet</span><span class="p">(</span><span class="s2">&quot;QLabel { color: red }&quot;</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">entriesNote</span><span class="o">.</span><span class="n">setText</span><span class="p">(</span><span class="n">text</span><span class="p">)</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_on_edited</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">pending</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span> <span class="n">key</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">set_button</span><span class="p">:</span> <span class="n">SetButton</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Remember an edit of a global value or default until it is</span>
+<span class="sd">        committed, and turn its set button orange.&quot;&quot;&quot;</span>
+        <span class="n">pending</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">text</span>
+        <span class="n">set_button</span><span class="o">.</span><span class="n">setPending</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+
+<div class="viewcode-block" id="TypesPane.default_committed">
+<a class="viewcode-back" href="../../../../api/generated/instrumentserver.gui.parameter_manager.panels.html#instrumentserver.gui.parameter_manager.panels.TypesPane.default_committed">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">default_committed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">type_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Forget the committed default edit of the entry ``path``: the</span>
+<span class="sd">        next rebuild shows the stored default with a plain set button.&quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">pendingDefaults</span><span class="o">.</span><span class="n">pop</span><span class="p">((</span><span class="n">type_name</span><span class="p">,</span> <span class="n">path</span><span class="p">),</span> <span class="kc">None</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="TypesPane.show_global_value">
+<a class="viewcode-back" href="../../../../api/generated/instrumentserver.gui.parameter_manager.panels.html#instrumentserver.gui.parameter_manager.panels.TypesPane.show_global_value">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">show_global_value</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">target</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">committed</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Show ``value`` on the global value editor of the Target at</span>
+<span class="sd">        ``target``, if the entries pane shows one. An edit not committed</span>
+<span class="sd">        yet keeps its text unless ``committed`` — the value was just set</span>
+<span class="sd">        from it — which also turns its set button back.&quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">globalValues</span><span class="p">[</span><span class="n">target</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
+        <span class="k">if</span> <span class="n">committed</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">pendingGlobals</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">target</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">pendingGlobals</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="n">widgets</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">globalEditors</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">target</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">widgets</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">editor</span><span class="p">,</span> <span class="n">set_button</span> <span class="o">=</span> <span class="n">widgets</span>
+            <span class="n">editor</span><span class="o">.</span><span class="n">setText</span><span class="p">(</span><span class="s2">&quot;&quot;</span> <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">str</span><span class="p">(</span><span class="n">value</span><span class="p">))</span>
+            <span class="n">set_button</span><span class="o">.</span><span class="n">setPending</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="TypesPane.show_entries_note">

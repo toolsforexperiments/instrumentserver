@@ -867,6 +867,12 @@
                         <span class="n">bluePrint</span><span class="o">=</span><span class="n">pbp</span><span class="p">,</span>
                         <span class="n">setpoints_instrument</span><span class="o">=</span><span class="bp">self</span><span class="p">,</span>
                     <span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="c1"># the Server can change a unit in place (a Type&#39;s unit edit</span>
+                <span class="c1"># propagates to its Instances), so keep it current</span>
+                <span class="n">param</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">parameters</span><span class="p">[</span><span class="n">pn</span><span class="p">]</span>
+                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">param</span><span class="p">,</span> <span class="n">Parameter</span><span class="p">):</span>
+                    <span class="n">param</span><span class="o">.</span><span class="n">unit</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">unit</span>
 
         <span class="n">delKeys</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="k">for</span> <span class="n">pn</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">parameters</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>

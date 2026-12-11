@@ -881,16 +881,12 @@
     <span class="n">follower</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
     <span class="n">candidates</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
     <span class="n">claims</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Claim</span><span class="p">],</span>
-    <span class="n">arm_rel</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;The arm strip&#39;s Target candidates in the mock&#39;s completer order.</span>
 
 <span class="sd">    ``arm_rel`` is the Follower&#39;s path relative to its Instance (the part</span>
 <span class="sd">    behind the Claiming Type&#39;s Instance path), or ``None`` when the</span>
-<span class="sd">    Follower is claimed by no Type; an explicit ``arm_rel`` argument</span>
-<span class="sd">    overrides it, which the Types tab&#39;s Type Lock re-target (plan task</span>
-<span class="sd">    5.5) uses to rank for a Type&#39;s entry path — there is no claimed</span>
-<span class="sd">    Follower and so nothing to exclude. Rank 0: the candidate&#39;s own</span>
+<span class="sd">    Follower is claimed by no Type. Rank 0: the candidate&#39;s own</span>
 <span class="sd">    relative path equals ``arm_rel`` (the same leaf on a sibling Instance,</span>
 <span class="sd">    the mock&#39;s first pick). Rank 1: ``.&lt;arm_rel&gt;`` occurs in the candidate</span>
 <span class="sd">    (a submodule on the way). Rank 2: everything else. Equal ranks order</span>
@@ -898,13 +894,12 @@
 <span class="sd">    not filtered here: the Server refuses them and the arm strip shows its</span>
 <span class="sd">    error text.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
-    <span class="k">if</span> <span class="n">arm_rel</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">follower_claim</span> <span class="o">=</span> <span class="n">claims</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">follower</span><span class="p">)</span>
-        <span class="n">arm_rel</span> <span class="o">=</span> <span class="p">(</span>
-            <span class="n">follower</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">follower_claim</span><span class="o">.</span><span class="n">instance</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span> <span class="p">:]</span>
-            <span class="k">if</span> <span class="n">follower_claim</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-            <span class="k">else</span> <span class="kc">None</span>
-        <span class="p">)</span>
+    <span class="n">follower_claim</span> <span class="o">=</span> <span class="n">claims</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">follower</span><span class="p">)</span>
+    <span class="n">arm_rel</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">follower</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">follower_claim</span><span class="o">.</span><span class="n">instance</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span> <span class="p">:]</span>
+        <span class="k">if</span> <span class="n">follower_claim</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+        <span class="k">else</span> <span class="kc">None</span>
+    <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">own_rel</span><span class="p">(</span><span class="n">candidate</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
         <span class="n">claim</span> <span class="o">=</span> <span class="n">claims</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">candidate</span><span class="p">)</span>

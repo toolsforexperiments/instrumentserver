@@ -698,7 +698,9 @@
                         <span class="n">pool</span><span class="o">.</span><span class="n">submit</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_handleRouterMessage</span><span class="p">,</span> <span class="n">identity</span><span class="p">,</span> <span class="n">message</span><span class="p">)</span>
 
                     <span class="c1"># handle wakeup events (one or more workers finished)</span>
-                    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_wakeup_r</span> <span class="ow">in</span> <span class="n">socks</span> <span class="ow">and</span> <span class="p">(</span><span class="n">socks</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_wakeup_r</span><span class="p">]</span> <span class="o">&amp;</span> <span class="n">zmq</span><span class="o">.</span><span class="n">POLLIN</span><span class="p">):</span>
+                    <span class="c1"># the poller reports a plain socket by its file descriptor,</span>
+                    <span class="c1"># not by the socket object</span>
+                    <span class="k">if</span> <span class="n">socks</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_wakeup_r</span><span class="o">.</span><span class="n">fileno</span><span class="p">(),</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">zmq</span><span class="o">.</span><span class="n">POLLIN</span><span class="p">:</span>
                         <span class="c1"># Drain the wakeup pipe so it doesn&#39;t stay &quot;always readable&quot;</span>
                         <span class="k">try</span><span class="p">:</span>
                             <span class="c1"># Read whatever is there; content doesn&#39;t matter</span>

@@ -609,10 +609,8 @@ state.</p>
 values, the lock and unlock actions and shortcuts, the arm strip’s
 target pick, and the Locks panel. It works on the GUI’s widgets and
 state and wires them in <a class="reference internal" href="#instrumentserver.gui.parameter_manager.widget.LocksController.connectSignals" title="instrumentserver.gui.parameter_manager.widget.LocksController.connectSignals"><code class="xref py py-meth docutils literal notranslate"><span class="pre">connectSignals()</span></code></a>.</p>
-<p><code class="docutils literal notranslate"><span class="pre">armed_follower</span></code> is the Follower a pick is armed for, and
-<code class="docutils literal notranslate"><span class="pre">armed_type_lock</span></code> the (Type, entry) pair a Type Lock re-target from
-the Types tab (plan task 5.5) is armed for; both are <code class="docutils literal notranslate"><span class="pre">None</span></code> while
-nothing is armed.</p>
+<p><code class="docutils literal notranslate"><span class="pre">armed_follower</span></code> is the Follower a pick is armed for, <code class="docutils literal notranslate"><span class="pre">None</span></code>
+while nothing is armed.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="instrumentserver.gui.parameter_manager.widget.LocksController.apply_locks">
 <span class="sig-name descname"><span class="pre">apply_locks</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../../_modules/instrumentserver/gui/parameter_manager/widget.html#LocksController.apply_locks"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#instrumentserver.gui.parameter_manager.widget.LocksController.apply_locks" title="Link to this definition">#</a></dt>
@@ -638,33 +636,15 @@ Instance first), and the strip shows under the toolbar. Arming
 while already armed re-arms for the new Follower.</p>
 </dd></dl>
 
-<dl class="py method">
-<dt class="sig sig-object py" id="instrumentserver.gui.parameter_manager.widget.LocksController.arm_type_lock">
-<span class="sig-name descname"><span class="pre">arm_type_lock</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">type_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../../_modules/instrumentserver/gui/parameter_manager/widget.html#LocksController.arm_type_lock"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#instrumentserver.gui.parameter_manager.widget.LocksController.arm_type_lock" title="Link to this definition">#</a></dt>
-<dd><p>Arm the target picker for the Type Lock of the entry <code class="docutils literal notranslate"><span class="pre">path</span></code>
-of the Type <code class="docutils literal notranslate"><span class="pre">type_name</span></code> (plan task 5.5): the strip shows on the
-Parameters tab with the entry named in its label, and the
-candidates are every parameter row of the source model ranked
-with the entry path as the relative path (the same leaf on any
-Instance first). Arming while already armed re-arms for the new
-entry.</p>
-</dd></dl>
-
 <dl class="py attribute">
 <dt class="sig sig-object py" id="instrumentserver.gui.parameter_manager.widget.LocksController.armed_follower">
 <span class="sig-name descname"><span class="pre">armed_follower</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><a class="headerlink" href="#instrumentserver.gui.parameter_manager.widget.LocksController.armed_follower" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
-<dl class="py attribute">
-<dt class="sig sig-object py" id="instrumentserver.gui.parameter_manager.widget.LocksController.armed_type_lock">
-<span class="sig-name descname"><span class="pre">armed_type_lock</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Tuple" title="(in Python v3.15)"><span class="pre">Tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><a class="headerlink" href="#instrumentserver.gui.parameter_manager.widget.LocksController.armed_type_lock" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
 <dl class="py method">
 <dt class="sig sig-object py" id="instrumentserver.gui.parameter_manager.widget.LocksController.cancel_arm">
 <span class="sig-name descname"><span class="pre">cancel_arm</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../../_modules/instrumentserver/gui/parameter_manager/widget.html#LocksController.cancel_arm"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#instrumentserver.gui.parameter_manager.widget.LocksController.cancel_arm" title="Link to this definition">#</a></dt>
-<dd><p>Disarm the target picker without picking anything (either kind
-of pick: a Follower’s Lock or a Type Lock’s re-target).</p>
+<dd><p>Disarm the target picker without picking anything.</p>
 </dd></dl>
 
 <dl class="py method">
@@ -675,14 +655,10 @@ of pick: a Follower’s Lock or a Type Lock’s re-target).</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="instrumentserver.gui.parameter_manager.widget.LocksController.pick_lock_target">
 <span class="sig-name descname"><span class="pre">pick_lock_target</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">target</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../../_modules/instrumentserver/gui/parameter_manager/widget.html#LocksController.pick_lock_target"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#instrumentserver.gui.parameter_manager.widget.LocksController.pick_lock_target" title="Link to this definition">#</a></dt>
-<dd><p>Pick <code class="docutils literal notranslate"><span class="pre">target</span></code> as the Target of the armed pick — a Follower’s
-Lock (plan task 5.3) or, while a Type Lock re-target is armed, the
-Type Lock declaration with <code class="docutils literal notranslate"><span class="pre">target</span></code> as its Target (plan task
-5.5). A refused Lock — a cycle (D7), a self-lock — shows the
+<dd><p>Pick <code class="docutils literal notranslate"><span class="pre">target</span></code> as the Target of the armed Follower’s Lock (plan
+task 5.3). A refused Lock — a cycle (D7), a self-lock — shows the
 Server’s error text on the strip and stays armed so another
-target can be picked; a successful Lock disarms the strip, and a
-Type Lock declaration names the Instance parameters it skipped
-(D17) on the entries pane’s note.</p>
+target can be picked; a successful Lock disarms the strip.</p>
 </dd></dl>
 
 <dl class="py method">
@@ -857,6 +833,11 @@ emitted when a parameter was created successfully</p>
 emitted when there’s an error during parameter creation.</p>
 </dd></dl>
 
+<dl class="py attribute">
+<dt class="sig sig-object py" id="instrumentserver.gui.parameter_manager.widget.ParameterManagerGui.profileErrorDialog">
+<span class="sig-name descname"><span class="pre">profileErrorDialog</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">QMessageBox</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><a class="headerlink" href="#instrumentserver.gui.parameter_manager.widget.ParameterManagerGui.profileErrorDialog" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="instrumentserver.gui.parameter_manager.widget.ParameterManagerGui.refreshAll">
 <span class="sig-name descname"><span class="pre">refreshAll</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../../_modules/instrumentserver/gui/parameter_manager/widget.html#ParameterManagerGui.refreshAll"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#instrumentserver.gui.parameter_manager.widget.ParameterManagerGui.refreshAll" title="Link to this definition">#</a></dt>
@@ -945,7 +926,9 @@ Emitted when the selected index changed.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="instrumentserver.gui.parameter_manager.widget.ProfilesManager.refresh">
 <span class="sig-name descname"><span class="pre">refresh</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../../_modules/instrumentserver/gui/parameter_manager/widget.html#ProfilesManager.refresh"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#instrumentserver.gui.parameter_manager.widget.ProfilesManager.refresh" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
+<dd><p>Re-list the profiles and select the one the Parameter Manager
+is on, without emitting <a class="reference internal" href="#instrumentserver.gui.parameter_manager.widget.ProfilesManager.indexChanged" title="instrumentserver.gui.parameter_manager.widget.ProfilesManager.indexChanged"><code class="xref py py-attr docutils literal notranslate"><span class="pre">indexChanged</span></code></a>.</p>
+</dd></dl>
 
 </dd></dl>
 
@@ -1052,9 +1035,7 @@ drops the selection when the Type is gone.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.widget.LocksController"><code class="docutils literal notranslate"><span class="pre">LocksController</span></code></a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.widget.LocksController.apply_locks"><code class="docutils literal notranslate"><span class="pre">LocksController.apply_locks()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.widget.LocksController.arm_lock"><code class="docutils literal notranslate"><span class="pre">LocksController.arm_lock()</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.widget.LocksController.arm_type_lock"><code class="docutils literal notranslate"><span class="pre">LocksController.arm_type_lock()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.widget.LocksController.armed_follower"><code class="docutils literal notranslate"><span class="pre">LocksController.armed_follower</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.widget.LocksController.armed_type_lock"><code class="docutils literal notranslate"><span class="pre">LocksController.armed_type_lock</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.widget.LocksController.cancel_arm"><code class="docutils literal notranslate"><span class="pre">LocksController.cancel_arm()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.widget.LocksController.connectSignals"><code class="docutils literal notranslate"><span class="pre">LocksController.connectSignals()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.widget.LocksController.pick_lock_target"><code class="docutils literal notranslate"><span class="pre">LocksController.pick_lock_target()</span></code></a></li>
@@ -1088,6 +1069,7 @@ drops the selection when the Type is gone.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.widget.ParameterManagerGui.makeToolbar"><code class="docutils literal notranslate"><span class="pre">ParameterManagerGui.makeToolbar()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.widget.ParameterManagerGui.parameterCreated"><code class="docutils literal notranslate"><span class="pre">ParameterManagerGui.parameterCreated</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.widget.ParameterManagerGui.parameterCreationError"><code class="docutils literal notranslate"><span class="pre">ParameterManagerGui.parameterCreationError</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.widget.ParameterManagerGui.profileErrorDialog"><code class="docutils literal notranslate"><span class="pre">ParameterManagerGui.profileErrorDialog</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.widget.ParameterManagerGui.refreshAll"><code class="docutils literal notranslate"><span class="pre">ParameterManagerGui.refreshAll()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.widget.ParameterManagerGui.removalDialog"><code class="docutils literal notranslate"><span class="pre">ParameterManagerGui.removalDialog</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instrumentserver.gui.parameter_manager.widget.ParameterManagerGui.removeParameter"><code class="docutils literal notranslate"><span class="pre">ParameterManagerGui.removeParameter()</span></code></a></li>
