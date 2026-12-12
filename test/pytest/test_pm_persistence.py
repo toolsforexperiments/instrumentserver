@@ -1496,3 +1496,44 @@ def test_get_selected_profile_returns_the_short_name(tmp_path, monkeypatch):
     assert pm.get_selected_profile() == "typed"
     pm.switch_to_profile("empty")
     assert pm.get_selected_profile() == "empty"
+
+
+def test_complex_value_round_trips_without_reinterpreting_lists(tmp_path, monkeypatch):
+    from qcodes import validators
+
+    monkeypatch.chdir(tmp_path)
+    pm = ParameterManager("params")
+    pm.add_parameter("c", initial_value=1.25 - 2j, vals=validators.ComplexNumbers())
+    pm.add_parameter("pair", initial_value=[1.25, -2])
+    path = tmp_path / "profile.json"
+    pm.toFile(str(path))
+
+    validate(
+        json.loads(path.read_text()), json.loads(Path(PM_V2_SCHEMA_PATH).read_text())
+    )
+    restored = ParameterManager("params")
+    restored.fromFile(str(path))
+    assert restored.c() == 1.25 - 2j
+    assert restored.pair() == [1.25, -2]
+
+
+def test_failed_profile_save_preserves_previous_file(tmp_path):
+    pm = make_populated_manager()
+    path = tmp_path / "profile.json"
+    pm.toFile(str(path))
+    before = path.read_bytes()
+    pm.add_parameter("unsupported", initial_value={1, 2})
+    with pytest.raises(TypeError):
+        pm.toFile(str(path))
+    assert path.read_bytes() == before
+    assert list(tmp_path.iterdir()) == [path]
+
+
+@pytest.mark.parametrize("invalid", [[1], [1, 2, 3], [1, "2"]])
+def test_invalid_complex_pair_is_rejected_by_schema(invalid):
+    document = make_populated_manager().toParamDict()
+    document["parameters"]["params.my_param"].update(
+        value_type="complex", value=invalid
+    )
+    with pytest.raises(ValidationError):
+        validate(document, json.loads(Path(PM_V2_SCHEMA_PATH).read_text()))

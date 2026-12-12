@@ -16,6 +16,10 @@
           "type": "object",
           "description": "One parameter: its own value, the metadata included by the writer, and its Lock when it is a Follower.",
           "properties": {
+            "value_type": {
+              "const": "complex",
+              "description": "Marks a complex parameter stored as [real, imaginary]."
+            },
             "value": {
               "type": ["string", "object", "null", "number", "boolean", "array"],
               "description": "own value of the parameter"
@@ -41,7 +45,18 @@
               "additionalProperties": false
             }
           },
-          "required": ["value"]
+          "required": ["value"],
+          "if": {"required": ["value_type"]},
+          "then": {
+            "properties": {
+              "value": {
+                "type": "array",
+                "items": {"type": "number"},
+                "minItems": 2,
+                "maxItems": 2
+              }
+            }
+          }
         }
       }
     },

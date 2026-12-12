@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import tempfile
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from enum import Enum, auto, unique
@@ -2840,6 +2841,8 @@ class ParameterManager(Broadcaster, ParameterGroup):
             for pn in file_params:
                 entry = parameters[f"{self.name}.{pn}"]
                 val = entry["value"]
+                if entry.get("value_type") == "complex":
+                    val = complex(*val)
                 unit = entry.get("unit", "")
 
                 if self.has_param(pn):
@@ -2996,6 +2999,10 @@ class ParameterManager(Broadcaster, ParameterGroup):
                 # value (ADR-0002); the profile stores the own value, so
                 # unlocking exposes it again
                 params[full_path]["value"] = param.own_value()
+            value = params[full_path]["value"]
+            if isinstance(value, complex):
+                params[full_path]["value_type"] = "complex"
+                params[full_path]["value"] = [value.real, value.imag]
             lock = getattr(param, "lock", None)
             if lock is not None:
                 params[full_path]["lock"] = {
@@ -3049,12 +3056,23 @@ class ParameterManager(Broadcaster, ParameterGroup):
                 name = self.selectedProfile
             filePath = os.path.join(filePath, self.fullProfileName(name))
 
-        folder, file = os.path.split(filePath)
+        file = os.path.basename(filePath)
         params = self.toParamDict()
-        if not os.path.exists(folder):
-            os.makedirs(folder)
-        with open(filePath, "w") as f:
-            json.dump(params, f, indent=2, sort_keys=True)
+        destination = Path(filePath).resolve()
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        # Only replace the profile once serialization and close both succeed.
+        stream = tempfile.NamedTemporaryFile(
+            mode="w", dir=destination.parent, delete=False
+        )
+        temporary = Path(stream.name)
+        try:
+            with stream:
+                json.dump(params, stream, indent=2, sort_keys=True)
+            if destination.exists():
+                temporary.chmod(destination.stat().st_mode)
+            temporary.replace(destination)
+        finally:
+            temporary.unlink(missing_ok=True)
 
         file = str(file)
         if file.startswith("parameter_manager-") and file.endswith(".json"):
