@@ -470,6 +470,12 @@ and is saved with the profile.
 
 ## Profiles and files
 
+A complex parameter stores its real and imaginary parts in order. For example,
+`1.25 - 2j` becomes `{"value_type": "complex", "value": [1.25, -2.0]}`.
+A pair without the marker remains a list. Older readers will see the pair
+as a list. Saving writes a temporary file alongside the profile, so a failed
+write leaves the previous profile intact.
+
 A Parameter Manager saves itself as a JSON profile document in the working
 directory of the Server process, so the state survives restarts and can be
 switched per experiment. This section starts from two parameters and a Lock
