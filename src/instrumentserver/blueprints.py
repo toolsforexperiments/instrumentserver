@@ -818,6 +818,12 @@ def _convert_arbitrary_obj_to_dict(obj: object) -> Dict[str, Any]:
     return obj_dict
 
 
+def _lists_to_tuples(value: Any) -> Any:
+    if isinstance(value, list):
+        return tuple(_lists_to_tuples(item) for item in value)
+    return value
+
+
 def _convert_dict_to_obj(item_dict: dict) -> Any:
     """
     Instantiates an object from an object dictionary. The reverse of the _convert_obj_to_dict. The constructor of the
@@ -834,13 +840,16 @@ def _convert_dict_to_obj(item_dict: dict) -> Any:
         cls = getattr(mod, parts[-1])
         item_dict.pop("_class_type")
 
-        # An Enum's value being a namedtuple is serialized/deserialized as a list instead of deserialized as the correct object.
         if isinstance(cls, type) and issubclass(cls, Enum):
             value = item_dict["value"]
-            if isinstance(value, list):
-                enum_value_type = type(next(iter(cls)).value)
-                value = enum_value_type(*value)
-            return cls(value)
+            try:
+                return cls(value)
+            except ValueError:
+                # JSON also encodes tuples and namedtuples as lists. Prefer an
+                # actual list-valued member before restoring tuple structure.
+                if isinstance(value, list):
+                    return cls(_lists_to_tuples(value))
+                raise
 
         return cls(**item_dict)
 

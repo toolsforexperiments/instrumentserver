@@ -25,7 +25,10 @@ expected serialized output is version independent.
 """
 
 import json
+from collections import namedtuple
 from enum import Enum, IntFlag
+
+import pytest
 
 from instrumentserver.base import encode
 from instrumentserver.blueprints import (
@@ -50,6 +53,27 @@ class SourceMode(Enum):
 
     VOLT = "VOLT"
     CURR = "CURR"
+
+
+Limits = namedtuple("Limits", ["low", "high"])
+
+
+class NamedTupleMode(Enum):
+    RANGE = Limits(1, 2)
+
+
+class TupleMode(Enum):
+    PAIR = (1, 2)
+    NESTED = ((1, 2), 3)
+
+
+class ListMode(Enum):
+    PAIR = [1, 2]
+
+
+class MixedMode(Enum):
+    AUTO = "auto"
+    MANUAL = (1, 2)
 
 
 def test_intflag_in_dict_serializes_to_value():
@@ -149,6 +173,24 @@ def test_server_response_enum_message_reconstructs_enum_type():
 
     assert isinstance(reconstructed.message, StatusFlag)
     assert reconstructed.message == StatusFlag.EAV
+
+
+@pytest.mark.parametrize(
+    "member",
+    [
+        NamedTupleMode.RANGE,
+        TupleMode.PAIR,
+        TupleMode.NESTED,
+        ListMode.PAIR,
+        MixedMode.MANUAL,
+    ],
+)
+def test_server_response_sequence_enum_round_trip(member):
+    response = ServerResponse(message=member)
+
+    reconstructed = deserialize_obj(json.loads(encode(response)))
+
+    assert reconstructed.message is member
 
 
 def test_server_response_composite_enum_message_reconstructs_enum_type():
